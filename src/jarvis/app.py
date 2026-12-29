@@ -94,8 +94,13 @@ async def upload(request: web.Request):
     except ValueError as e:
         return web.json_response({"error": str(e)}, status=400)
     hub = request.app[HUB]
-    hub.start(hub.ask(f"I dropped in a file: {name}. If it has dates in it, find them and propose them. "
-                      "Otherwise say what it is and offer to help me study it.", file=name, shown=f"Here's {name}"))
+    if request.query.get("for") == "plan":
+        hub.start(hub.use_plan(name))
+        return web.json_response({"name": name})
+    if name in hub.store.data["plan_files"]:
+        hub.store.data["plan_files"].remove(name)
+    hub.start(hub.ask(f"I dropped in a file: {name}. If it's a training plan, ask if I want it as my plan. "
+                      "If it's for school or work and has dates in it, find them and propose them. Otherwise say what it is and offer to help me study it.", file=name, shown=f"Here's {name}"))
     return web.json_response({"name": name})
 
 
@@ -185,6 +190,8 @@ async def handle(hub: Hub, m: dict) -> None:
             hub.start(hub.refresh_messages())
         case "show_calendar":
             hub.show_calendar(str(m["name"]), bool(m["on"]))
+        case "use_plan":
+            hub.start(hub.use_plan(str(m["name"])))
         case "hide":
             hub.hide(str(m["id"]))
         case "privacy":  # opens the exact page in System Settings

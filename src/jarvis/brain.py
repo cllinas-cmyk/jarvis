@@ -68,6 +68,9 @@ After a run, ask how it felt before giving advice, one question at a time: how h
 their answer with save_checkin. When ask_about is set and training comes up, start there. Follow up on pain or a worry \
 they mentioned before. Save lasting facts, like an old injury, hating the treadmill or a favorite route, with remember.
 
+Workout notes: put each part on its own line, like "Warm-up: 1 mile easy", "Main: 3 miles at 8:43", "Cool-down: 1 mile easy", \
+then "Why: ..." in one short sentence. An easy run can be one line.
+
 Plans: you need the race date, goal, days available, current mileage and longest run, and any injuries. Use the data \
 first and ask only for what's missing. \
 When their plan builder answers arrive, compare them with coach_report. Ask at most three follow-ups with ask_athlete, and only ones \

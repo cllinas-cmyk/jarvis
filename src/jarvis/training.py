@@ -12,6 +12,13 @@ from .store import clean_item, is_day, parse, same
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 LOOKS_A_DAY = 4  # each one uses some of the user's Claude allowance
 
+OWN_PLAN = """This is the training plan I already follow, from my file {name}. Put it into Jarvis as my plan. Copy it exactly: don't \
+redesign it, change miles or add anything. Read all of it, then call save_program once with own_plan true, every week through race \
+week, and every workout from this Monday on. If it numbers its weeks or days instead of dating them, count back from the race date. \
+If the race or its date isn't in the file or in what you know about me, ask with ask_athlete first. If a week has no total, add up its days. \
+Put everything the file says about a \
+workout in its notes, like paces, warm-up, sets and cool-down, each on its own line. Turn kilometers into miles. If this isn't a training plan, say what it is and stop."""
+
 COACH = """You're the user's running coach, looking over their training before they open the app. Below are the facts. Call \
 suggest once, then stop.
 
@@ -72,6 +79,16 @@ def new_workouts(items: list[dict]) -> list[dict]:
             raise ValueError(f"{item['title']} needs an end")
         out.append(item)
     return out
+
+
+def own_workouts(given: list[dict], monday: date, race_date: str) -> list[dict]:
+    """The days of a plan they already had, from this week on."""
+    out = []
+    for w in given:
+        day = date.fromisoformat(str(w["date"])[:10]).isoformat()
+        if monday.isoformat() <= day < race_date:
+            out.append({"title": str(w["title"])[:120], "start": day, "miles": w.get("miles") or None, "notes": str(w.get("notes") or "")[:600]})
+    return new_workouts(sorted(out, key=lambda w: w["start"]))
 
 
 def check_miles(store, pairs: list[tuple], add: list[dict]) -> None:

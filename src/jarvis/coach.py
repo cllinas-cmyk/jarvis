@@ -3,6 +3,7 @@
 This is plain arithmetic so it's the same every day. Claude explains it and suggests changes; you approve them.
 """
 from datetime import date, timedelta
+import re
 
 MARATHON = 26.2188
 RACES = {"5K": (3.05, 3.35), "10K": (6.1, 6.6), "half marathon": (13.0, 13.6), "marathon": (26.1, 27.2)}
@@ -236,17 +237,24 @@ def report(data: dict, today: date) -> dict:
     return out
 
 
-def check_program(race_date: str, weeks: list[dict], usual: float | None, today: date) -> list[str]:
-    """Problems with a marathon build-up, in words Claude can fix. Empty means it passes."""
-    problems, race = [], date.fromisoformat(race_date)
+def check_dates(race_date: str, weeks: list[dict], today: date) -> list[str]:
+    """What has to be right for any plan to work, theirs or ours."""
+    race = date.fromisoformat(race_date)
     if race <= today:
         return ["the race date has passed"]
     starts = [date.fromisoformat(w["week_of"]) for w in weeks]
     if not starts or any(s.weekday() for s in starts) or any(b - a != timedelta(days=7) for a, b in zip(starts, starts[1:])):
         return ["weeks must be consecutive and each week_of must be a Monday"]
     if not starts[-1] <= race <= starts[-1] + timedelta(days=6):
-        problems.append("the last week must be the one with the race in it")
-    if starts[0] > today + timedelta(days=13):
+        return ["the last week must be the one with the race in it"]
+    return []
+
+
+def check_program(race_date: str, weeks: list[dict], usual: float | None, today: date) -> list[str]:
+    """Problems with a marathon build-up, in words Claude can fix. Empty means it passes."""
+    if problems := check_dates(race_date, weeks, today):
+        return problems
+    if date.fromisoformat(weeks[0]["week_of"]) > today + timedelta(days=13):
         problems.append("the first week must start within the next two weeks")
     miles = [w["miles"] for w in weeks]
     if usual is not None and miles[0] > max(usual * 1.15 + 2, 8):
@@ -267,3 +275,51 @@ def check_program(race_date: str, weeks: list[dict], usual: float | None, today:
     if len(miles) >= 6 and (miles[-1] > max(miles) * 0.5 or miles[-2] > max(miles) * 0.8):
         problems.append("it needs a taper: the week before race week at most 80% of the biggest week, race week at most 50%, not counting the race")
     return problems
+
+
+KINDS_OF_RUN = (  # first match wins
+    ("race", r"race day|time trial"), ("strength", r"strength|weights|lift|gym|core\b"), ("cross", r"cross|bike|cycl|swim|yoga|elliptical|walk\b"),
+    ("intervals", r"\d+\s*[x×]|interval|repeat|fartlek|hill|track|speed|strides"), ("tempo", r"tempo|threshold|steady"),
+    ("pace", r"\bpace\b|\bmp\b|race pace"), ("long", r"long"), ("easy", r"easy|recovery|run|jog|shake|\bmi"))
+
+
+def details(title: str, miles: float | None, notes: str, paces: dict | None, goal_pace: str | None) -> dict:
+    """What a workout looks like step by step. Fills in what the plan leaves out, from the runner's own paces."""
+    kind = next((k for k, words in KINDS_OF_RUN if re.search(words, title, re.I)), "")
+    paces, miles = paces or {}, miles or 0
+    if kind == "long" and 0 < miles < 6:
+        kind = "easy"
+    easy = f"{paces['easy']} a mile" if paces.get("easy") else "slow enough to talk in full sentences"
+    tempo = f"{paces['tempo']} a mile" if paces.get("tempo") else "comfortably hard, a few words at a time"
+    goal = f"{goal_pace} a mile" if goal_pace else "the pace you want to hold on race day"
+    ends = 1 if miles >= 4 else 0.5  # easy miles before and after the hard part
+    hard = round(max(miles - 2 * ends, 0), 1)
+    warm, cool = ["Warm-up", f"{ends:g} mile easy, {easy}"], ["Cool-down", f"{ends:g} mile easy, then stretch your calves and hips"]
+    steps, effort, why, target = {
+        "easy": ([["Whole run", f"{miles:g} miles at {easy}" if miles else f"Easy, {easy}"]], "2 to 4 out of 10",
+                 "Builds your base without wearing you out. Going slower than feels natural is the point.", paces.get("easy")),
+        "long": ([["Start", "First 2 miles extra slow"], ["Main part", f"The rest at {easy}"],
+                  ["Fuel", "Water as you need it, and something to eat every 40 minutes or so" if miles >= 10 else "Water if it's warm"]], "3 to 5 out of 10",
+                 "Teaches your legs and your stomach to keep going. Finishing matters, speed doesn't.", paces.get("easy")),
+        "tempo": ([warm, ["Main part", f"{hard:g} miles at {tempo}" if hard else tempo], cool], "6 to 7 out of 10",
+                  "Raises the speed you can hold for a long time.", paces.get("tempo")),
+        "pace": ([warm, ["Main part", f"{hard:g} miles at {goal}" if hard else goal], cool], "5 to 6 out of 10",
+                 "Gets race pace into your legs, so it feels normal on the day.", goal_pace),
+        "intervals": ([warm, ["Main part", f"{title}. Hard but in control, with an easy jog between each one"], cool], "7 to 8 out of 10",
+                      "Makes your normal paces feel easier. Stop early if your form falls apart.", None),
+        "strength": ([["Warm-up", "5 minutes of easy movement"], ["Main part", "2 to 3 rounds: 10 squats, 10 lunges a side, 15 calf raises, 12 bridges, 30 second plank"],
+                      ["Finish", "Stop with a couple of reps left in you"]], "4 to 5 out of 10", "Strong legs and hips keep you from getting hurt.", None),
+        "cross": ([["Main part", "Easy and steady. You should be able to talk"]], "2 to 4 out of 10", "Keeps you fit while your legs get a break from pounding.", None),
+        "race": ([["Start", "Hold back for the first few miles, even if it feels too easy"], ["Middle", f"Settle in at {goal}"], ["Finish", "Give what's left"]],
+                 "All of it", "This is what it was all for.", goal_pace)}.get(kind, ([], "", "", None))
+    if "\n" in notes or re.search(r"warm.?up|cool.?down", notes, re.I):
+        steps = []  # the plan already spells it out
+    out = {"steps": steps, "effort": effort, "why": why, "pace": target or "", "time": ""}
+    ends_of = [int(m) * 60 + int(s) for m, s in re.findall(r"(\d+):(\d\d)", paces.get("easy") or "")]
+    if miles and ends_of and kind not in ("strength", "cross"):
+        at = [int(m) * 60 + int(s) for m, s in re.findall(r"(\d+):(\d\d)", target or "")] or ends_of
+        mixed = kind in ("tempo", "pace", "intervals")
+        total = hard * sum(at) / len(at) + 2 * ends * sum(ends_of) / len(ends_of) if mixed else miles * sum(at) / len(at)
+        minutes = round(total / 60 / 5) * 5
+        out["time"] = f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
+    return out

@@ -60,6 +60,9 @@ body.coaching { padding-bottom:20px } body.coaching #dock { display:none }
 #week .g-good { border-top-color:var(--good) } #week .g-short, #week .g-over { border-top-color:#e8cf5a } #week .g-missed { border-top-color:var(--bad) } #week small { color:var(--dim); margin-bottom:6px } #week .today small { color:var(--arc); font-weight:600 } #week strong { font-weight:600; overflow-wrap:anywhere } #week em { font-style:normal; color:var(--dim); margin-top:auto; padding-top:6px }
 #week-key { display:flex; gap:16px; margin:9px 0 22px } .mid { color:#e8cf5a } #week-key span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:2px; background:currentColor; margin-right:6px }
 #builder h3 { font-size:20px; font-weight:600; margin:6px 0 4px } #builder .steps { height:4px; background:var(--line); border-radius:2px; margin-bottom:14px } #builder .steps i { display:block; height:100%; background:var(--arc); border-radius:2px } #builder .line-in { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:12px 0 } #builder label { font-size:13px; color:var(--dim) } #builder label input { margin-top:5px }
+#workout .big { font-size:20px } #workout h3 { font-size:13px; font-weight:600; color:var(--dim); margin:16px 0 6px } .facts { display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:10px } .facts div { display:flex; flex-direction:column } .facts b { font-weight:600 }
+.steps-list { display:grid; grid-template-columns:max-content 1fr; gap:7px 18px; margin:0 } .steps-list dt { color:var(--arc) } .steps-list dd { margin:0 } .steps-list .full { grid-column:1/-1 }
+#dock .card { max-height:56vh; overflow-y:auto } #pending .actions { position:sticky; bottom:-20px; background:var(--card); padding:10px 0 20px; margin-bottom:-10px; z-index:1 }
 #load svg { width:100%; height:auto; display:block } #load .key { display:flex; gap:18px; margin-top:6px }
 #dock .card { max-width:none; margin:0 0 12px; box-shadow:0 10px 40px #000a }
 .tool { font-size:12.5px; padding:4px 10px } .row .tools { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap }
@@ -89,6 +92,8 @@ form.line { display:flex; gap:8px; margin-top:12px } form.line input { flex:1 }
 #quick { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; justify-content:center }
 #quick button { font-size:13px; padding:5px 12px }
 #drop { margin-top:14px; border:1px dashed var(--line); border-radius:8px; padding:13px; text-align:center; width:100%; color:var(--dim) }
+#dropping { display:none; position:fixed; inset:12px; z-index:60; pointer-events:none; border:2px dashed var(--arc); border-radius:16px; background:#050b12e0; align-items:center; justify-content:center; font-size:22px; font-weight:600 } body.dragging #dropping { display:flex }
+#toast { position:fixed; left:50%; top:78px; transform:translateX(-50%); z-index:61; max-width:min(560px,90vw); background:var(--card); border:1px solid var(--arc); border-radius:10px; padding:11px 16px }
 body.dragging #drop { border-color:var(--arc); color:var(--text) }
 .card { background:var(--card); border:1px solid var(--arc); border-radius:12px; padding:18px; width:100%; max-width:560px; text-align:left; margin-top:14px }
 .card ul { list-style:none; padding:0; max-height:300px; overflow-y:auto; margin:12px 0 } .card li label { display:flex; gap:10px; padding:6px 0 }
@@ -159,7 +164,7 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
   <div id="school" class="view cols" hidden>
     <div><section><h2>Exams</h2><div id="all-exams"></div></section></div>
     <div><section><h2>Assignments</h2><div id="all-due"></div></section></div>
-    <div><section><h2>Syllabi and notes</h2><button id="drop">Drop a syllabus, work schedule or notes here, or click to choose</button><input type="file" id="file" hidden accept=".zip,.pdf,.docx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics"><div id="files" style="margin-top:10px"></div></section></div>
+    <div><section><h2>Syllabi and notes</h2><button id="drop">Drop a syllabus, work schedule or notes here, or click to choose</button><input type="file" id="file" hidden accept=".zip,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics"><div id="files" style="margin-top:10px"></div></section></div>
   </div>
   <div id="calendar" class="view" hidden><div id="cal">
     <div><div id="cal-top"><h2 id="cal-title" aria-live="polite"></h2><button id="cal-today">Today</button><button id="cal-back" aria-label="Previous month">‹</button><button id="cal-next" aria-label="Next month">›</button></div>
@@ -227,6 +232,7 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
   <p class="small dim" style="max-width:66ch">Each Gmail check uses a little of your Claude plan's limit, so slow it down if you run into it. Google Calendar is checked every hour. Texts are checked every minute, and Canvas, WHOOP and Garmin about every 15 minutes, without using any of your limit. Overnight, everything slows to once an hour.</p>
   </div>
 </main>
+<div id="dropping"></div><div id="toast" role="status" hidden></div>
 <div id="dock"><div id="dock-in">
   <div id="pending" class="card" hidden></div>
   <div id="said" hidden><p></p><button class="tool"></button></div>
@@ -307,6 +313,16 @@ function drawBuilder() {
     ...body(), el('div', {className:'actions'}, ...(B.step ? [el('button', {textContent:'Back', onclick: () => { B.step--; drawBuilder(); }})] : []), next));
 }
 
+// Everything about one workout: the numbers, what the plan says, how to do it, and why
+function workoutDetails(w) {
+  const x = w.detail || {steps:[]}, labelled = line => { const m = line.match(/^([^:]{2,24}):\s+(.+)$/); return m ? [m[1], m[2]] : ['', line]; };
+  const table = rows => el('dl', {className:'steps-list'}, ...rows.flatMap(([a, b]) => a ? [el('dt', {textContent:a}), el('dd', {textContent:b})] : [el('dd', {className:'full', textContent:b})]));
+  const numbers = [['Distance', w.miles ? w.miles + ' miles' : ''], ['Pace', x.pace && x.pace + ' a mile'], ['About how long', x.time], ['How hard', x.effort], ['When', w.start.length > 10 ? clock(w.start) : '']].filter(n => n[1]);
+  return [el('strong', {className:'big', textContent:w.title}), el('div', {className:'facts'}, ...numbers.map(([a, b]) => el('div', {}, el('span', {className:'dim small', textContent:a}), el('b', {textContent:b})))),
+    ...(w.notes ? [el('h3', {textContent:'Your plan says'}), table(w.notes.split('\n').filter(l => l.trim()).map(l => labelled(l.trim())))] : []),
+    ...(x.steps.length ? [el('h3', {textContent:'How to do it'}), table(x.steps)] : []), ...(x.why && !/\bwhy:/i.test(w.notes || '') ? [el('h3', {textContent:'Why'}), el('p', {textContent:x.why})] : [])];
+}
+
 // --- the training week, colored by how it went
 function week() {
   const today = S.dashboard.week[0].date, pages = new Map(S.month.map(x => [x.date, x])), at = D(today); at.setDate(at.getDate() - (at.getDay() + 6) % 7 + weekAt * 7);
@@ -326,7 +342,7 @@ function week() {
   // the day you picked
   const page = pages.get(picked) || blank, work = page.events.filter(e => e.kind === 'workout' && e.title !== 'Rest'), name = D(picked).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'}), when = picked === today ? 'today' : 'on ' + name;
   $('workout').replaceChildren(el('h2', {textContent:name}), ...(work.length ? work.map(w => el('div', {className:'row' + (w.done ? ' done' : '')}, ...(w.id ? [el('input', {type:'checkbox', checked:w.done, ariaLabel:'Done: ' + w.title, onchange: e => send({type:'done', id:w.id, done:e.target.checked})})] : []),
-      el('div', {className:'grow'}, el('strong', {textContent:w.title}), el('div', {className:'small', textContent:w.notes || ''})))) : [none(plan && picked >= today ? 'Rest day. Recovery is where you get faster.' : 'Nothing planned.')]),
+      el('div', {className:'grow'}, ...workoutDetails(w)))) : [none(plan && picked >= today ? 'Rest day. Recovery is where you get faster.' : 'Nothing planned.')]),
     ...page.did.map(x => el('p', {className:'small', textContent:`${x.title}${x.notes ? ', ' + x.notes : ''}`})),
     el('div', {className:'taps'}, ...(!plan ? [el('button', {className:'main', textContent:'Build my plan', onclick:openBuilder})] : picked < today ? (page.grade === 'missed' ? [button('I missed this', `I missed my ${work[0].title} ${when}. What should I do about it?`)] : []) : work.length ? [
       button('Why this workout?', `Why do I have ${work[0].title} ${when}? What's it for?`), button('Make it easier', `Make my ${work[0].title} ${when} easier.`), button('Move it', `I need to move my ${work[0].title} from ${name}. Ask me which day works, then move it.`), button("Can't do it", `I can't do my ${work[0].title} ${when}. Take it off and tell me if anything else should change.`)]
@@ -394,7 +410,7 @@ function render() {
   const open = d.due.filter(i => !i.done), noDue = () => none((S.canvas.connected || S.canvas_site) ? 'Nothing due in the next three weeks.' : 'Connect Canvas to see assignments.');
   $('due').replaceChildren(...(open.length ? open.slice(0, 5).map(due) : [noDue()]));
   $('all-due').replaceChildren(...(d.due.length ? d.due.map(due) : [noDue()]));
-  $('files').replaceChildren(...S.files.map(f => el('div', {className:'row'}, el('div', {className:'grow'}, f, el('div', {className:'tools'}, button('Quiz me on this', `Open ${f} and quiz me on it.`), button('Find dates', `Open ${f}, find every date in it and propose them.`))))));
+  $('files').replaceChildren(...S.files.map(f => el('div', {className:'row'}, el('div', {className:'grow'}, f, el('div', {className:'tools'}, button('Quiz me on this', `Open ${f} and quiz me on it.`), button('Find dates', `Open ${f}, find every date in it and propose them.`), el('button', {className:'tool', textContent:'Use as my training plan', onclick: () => usePlan(f)}))))));
 
   const note = (text, id, ...buttons) => el('div', {className:'notice'}, text, el('div', {className:'actions', style:'margin-top:4px'}, ...buttons), hideButton('Hide this card', () => send(id ? {type:'hide', id} : {type:'hide_setup'})));
   // Coach
@@ -412,10 +428,11 @@ function render() {
     return [el('p', {}, el('strong', {textContent:`${k.days_to_race} days`}), ` to ${plan.race}`), r,
       el('p', {className:'dim small', textContent: k.this_week ? `This week: ${k.this_week.miles} miles, long run ${k.this_week.long_run}. ${k.this_week.focus}` : `Goal: ${plan.goal}`})];
   };
-  const noPlan = () => el('div', {}, none('Answer a few quick questions and I\'ll build your plan around your classes, shifts and recovery.'), el('div', {className:'actions'}, el('button', {className:'main', textContent:'Build my plan', onclick:openBuilder})));
+  const planFiles = () => S.plan_files.map(f => el('div', {className:'row'}, el('div', {className:'grow'}, f, el('div', {className:'tools'}, el('button', {className:'tool', textContent:'Use this plan', disabled:S.mode !== 'idle', onclick: () => usePlan(f)})))));
+  const noPlan = () => el('div', {}, none('Answer a few quick questions and I\'ll build your plan around your classes, shifts and recovery.'), el('div', {className:'actions'}, el('button', {className:'main', textContent:'Build my plan', onclick:openBuilder}), el('button', {textContent:'I already have a plan', onclick:choosePlan})), el('p', {className:'small dim', style:'margin-top:10px', textContent:'Got one already? Drag the file anywhere on this page. PDF, Word, Excel or a screenshot all work.'}), ...planFiles());
   $('coach').replaceChildren(...(plan ? road() : k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', textContent:'Miles a week, last 12 weeks'})] : [noPlan()]), ...d.workouts.slice(0, 3).map(workout));
   $('plan').replaceChildren(...(plan ? [...road(), el('p', {className:'small', style:'margin-top:8px', textContent:[plan.goal, k.goal_pace && `${k.goal_pace} a mile`, k.goal_check].filter(Boolean).join(', ')}),
-    el('div', {className:'actions'}, button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.'), button('Review my week', 'Give me my weekly training review.'), el('button', {className:'tool', textContent:'Start over', onclick:openBuilder}))] : [S.mode !== 'idle' && S.athlete ? none('Your coach is on it. If they have a question, it shows up in the chat.') : noPlan()]));
+    el('div', {className:'actions'}, button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.'), button('Review my week', 'Give me my weekly training review.'), el('button', {className:'tool', textContent:'Use my own plan', onclick:choosePlan}), el('button', {className:'tool', textContent:'Start over', onclick:openBuilder})), ...planFiles()] : [S.mode !== 'idle' && (S.athlete || S.plan_files.length) ? none('Your coach is on it. If they have a question, it shows up in the chat.') : noPlan()]));
   const stats = (...boxes) => el('div', {className:'stats'}, ...boxes.flat()), connectTo = text => [none(text), el('button', {className:'tool', textContent:'Open Connections', onclick: () => go('setup')})];
   const table = rows => el('table', {}, ...rows.map(([a, b]) => el('tr', {}, el('th', {textContent:a}), el('td', {textContent:b}))));
   const {days, activities, runs} = S.training, zone = r => r >= 67 ? 'good' : r >= 34 ? 'mid' : 'low', band = k.recovery != null ? days[days.length - 1] : null;
@@ -512,6 +529,9 @@ const words = S.mode === 'idle' ? reply ? reply.text : '' : (S.activity || $('mo
       } else if (p.plan) {
         const top = Math.max(...p.plan.weeks.map(w => w.miles));
         card.append(el('div', {className:'road', role:'img', ariaLabel:'Miles each week: ' + p.plan.weeks.map(w => w.miles).join(', ')}, ...p.plan.weeks.map((w, i) => el('div', {className: i === p.plan.weeks.length - 1 ? 'race' : '', style:`height:${w.miles / top * 100}%`}))), weekTable(p.plan.weeks),
+          ...(p.workouts && p.workouts.length ? [el('details', {style:'margin-top:10px'}, el('summary', {textContent:`See all ${p.workouts.length} workouts`}), ...p.workouts.map(w => el('div', {className:'swap small'}, `${short(w.start)}: ${w.title}`, w.notes ? el('div', {className:'dim', textContent:w.notes}) : '')))] : []),
+          ...(p.replaces ? [el('p', {className:'small', style:'margin-top:10px', textContent:`This replaces the ${p.replaces} upcoming workouts you have now.`})] : []),
+          ...(p.concerns && p.concerns.length ? [el('p', {className:'small dim', style:'margin-top:10px', textContent:`Your coach noticed: ${p.concerns.join('; ')}. I kept it the way you had it.`})] : []),
           el('div', {className:'actions'}, el('button', {className:'main', textContent:'Save this plan', onclick: () => reply(true)}), el('button', {textContent:'Change something', onclick: () => reply(false)})), el('p', {className:'dim small', style:'margin-top:8px', textContent:'Or type what you\'d change below.'}));
       } else if (p.items) {
         const boxes = p.items.map(() => el('input', {type:'checkbox', checked:true}));
@@ -706,19 +726,23 @@ $('speech-form').onsubmit = e => { e.preventDefault(); if ($('speech-key').value
 $('speech-voice').onchange = e => { send({type:'speech_voice', id:e.target.value}); e.target.blur(); };
 $('speech-off').onclick = () => send({type:'speech_key', key:''});
 
+let toastTimer = 0;
+const toast = text => { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 7000); };
+const usePlan = name => { B = null; go('training'); showPage('program'); drawBuilder(); send({type:'use_plan', name}); };
+const choosePlan = () => $('file').click();
 async function upload(files) {
-  go('school');
+  const plan = tab === 'training';
   for (const f of files) {
     const form = new FormData(); form.append('file', f);
-    const r = await fetch('/upload', {method:'POST', body:form});
-    $('drop').textContent = r.ok ? `Reading ${f.name}` : (await r.json().catch(() => ({}))).error || 'That file didn\'t work.';
-    setTimeout(() => $('drop').textContent = 'Drop a syllabus, work schedule or notes here, or click to choose', 6000);
+    const r = await fetch('/upload' + (plan ? '?for=plan' : ''), {method:'POST', body:form});
+    toast(r.ok ? `Reading ${f.name}` : (await r.json().catch(() => ({}))).error || 'That file didn\'t work.');
+    if (r.ok && plan) { B = null; showPage('program'); drawBuilder(); }
   }
 }
 $('drop').onclick = () => $('file').click();
 $('file').onchange = e => { upload([...e.target.files]); e.target.value = ''; };
 let depth = 0;
-addEventListener('dragenter', () => { depth++; document.body.classList.add('dragging'); });
+addEventListener('dragenter', () => { depth++; $('dropping').textContent = tab === 'training' ? 'Drop your training plan here' : 'Drop it here and I\'ll read it'; document.body.classList.add('dragging'); });
 addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.classList.remove('dragging'); upload([...e.dataTransfer.files]); });

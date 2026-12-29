@@ -1,6 +1,6 @@
 """The tools Jarvis gives Claude, on top of the apps connected to your Claude account."""
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import json
 import re
 import uuid
@@ -175,10 +175,15 @@ def make_tools(hub) -> list:
         return reply({"answer": said} if said else "They didn't answer. Stop here and tell them you can pick this up any time.")
 
     @tool("save_program", "Save the whole build-up to a race, one entry per week from this or next Monday through race "
-          "week. It's checked for safe progression and rejected with reasons if it isn't. The user approves it.",
+          "week. It's checked for safe progression and rejected with reasons if it isn't. The user approves it. For a plan "
+          "they already have, set own_plan and copy it exactly, daily workouts included. Concerns are then shown to them, not enforced.",
           _object(["race", "race_date", "goal", "weeks"], race={"type": "string"}, race_date={"type": "string"},
                   goal={"type": "string"}, goal_time={"type": "string", "description": "Finish time as 4:30:00, if they have one"},
-                  race_miles={"type": "number", "description": "26.2 for a marathon"}, weeks={"type": "array", "items": _object(
+                  race_miles={"type": "number", "description": "26.2 for a marathon"},
+                  own_plan={"type": "boolean", "description": "True only for a plan they already had, copied without changes"},
+                  workouts={"type": "array", "description": "With own_plan: every workout from this Monday on. Leave out rest days and the race", "items": _object(
+                      ["date", "title"], date={"type": "string"}, title={"type": "string", "description": "Short, like Tempo 5 mi"},
+                      miles={"type": "number"}, notes={"type": "string", "description": "Paces and details from the plan, if any"})}, weeks={"type": "array", "items": _object(
                       ["week_of", "miles", "long_run", "focus"], week_of={"type": "string", "description": "A Monday, 2027-01-04"},
                       miles={"type": "number", "description": "All running that week, not counting the race"},
                       long_run={"type": "number"}, focus={"type": "string", "description": "A few words"})}))
@@ -194,17 +199,33 @@ def make_tools(hub) -> list:
             goal_minutes = parts[0] * 60 + parts[1] + parts[2] / 60
         weeks = [{"week_of": w["week_of"], "miles": round(float(w["miles"]), 1), "long_run": round(float(w["long_run"]), 1),
                   "focus": str(w["focus"])[:80]} for w in args["weeks"]]
-        if problems := coach.check_program(args["race_date"], weeks, usual, today):
+        own = bool(args.get("own_plan"))
+        if problems := (coach.check_dates(args["race_date"], weeks, today) if own else coach.check_program(args["race_date"], weeks, usual, today)):
             raise ValueError("Fix these and call this again: " + "; ".join(problems))
+        monday = today - timedelta(days=today.weekday())
+        if own:
+            ahead = [w for w in weeks if w["week_of"] >= monday.isoformat()]
+            problems = coach.check_program(args["race_date"], ahead, usual, today)
+        workouts = training.own_workouts(args.get("workouts") or [], monday, args["race_date"]) if own else []
+        old = [i for i in store.data["items"] if i["kind"] == "workout" and not i["done"] and i["start"][:10] >= today.isoformat()] if workouts else []
         program = {"race": args["race"], "race_date": args["race_date"], "goal": args["goal"], "weeks": weeks,
                    "goal_minutes": goal_minutes, "race_miles": float(args.get("race_miles") or coach.MARATHON)}
-        said = await hub.ask_open(f"Here's your {len(weeks)} week plan for {args['race']}. Does it look right?", plan=program)
+        asking = (f"I read your {len(weeks)} week plan for {args['race']}. Did I get it right?" if own else
+                  f"Here's your {len(weeks)} week plan for {args['race']}. Does it look right?")
+        said = await hub.ask_open(asking, plan=program, workouts=workouts, replaces=len(old), concerns=problems if own else [])
         if said is not True:
             return reply("Not saved. " + (f"They said: {said}" if said else "They want something changed. Ask what, with ask_athlete."))
         store.data["program"] = program
         store.data["suggestion"] = None
+        if workouts:
+            delete, _ = training.apply(hub, [(i, None) for i in old], workouts)
         store.save()
         hub.push()
+        if own:
+            return reply({"saved": True, "workouts": len(workouts), "delete_event for these replaced ones": delete if workouts else [],
+                          "next": "Don't add the workouts to Google Calendar unless they ask. Tell them it's in, what this week holds, and "
+                                  "the most important concern if there is one, offering a change. Change nothing they didn't ask for.",
+                          "concerns": problems})
         return reply("Saved. Now propose_items for the daily workouts of the first two weeks.")
 
     @tool("adjust_workouts", "Change or remove planned workouts, with the reason. The user approves all changes at once. "

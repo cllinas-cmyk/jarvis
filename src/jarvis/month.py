@@ -117,7 +117,7 @@ def days(store, today: date, report: dict) -> list[dict]:
         if a["kind"] == "assignment":
             put(a["start"][:10], "events", a)
     for day, plan in draft(data, today, (report.get("fitness") or {}).get("paces_per_mile")).items():
-        put(day, "events", plan)
+        put(day, "events", dict(plan))
     for r in coach.runs(data):
         put(r["date"], "did", {"title": f"Ran {round(r['miles'], 1):g} mi", "notes": ", ".join(filter(None, (
             f"{coach.pace(r)} a mile" if coach.pace(r) else "", f"heart rate {r['avg_hr']}" if r.get("avg_hr") else "")))})
@@ -134,5 +134,7 @@ def days(store, today: date, report: dict) -> list[dict]:
         plan = [e for e in p["events"] if e["kind"] == "workout" and e["title"] != "Rest"]
         p["planned"], p["ran"] = round(sum(e.get("miles") or 0 for e in plan), 1), round(ran.get(day, 0), 1)
         p["grade"] = _grade(plan, p["planned"], p["ran"], day, today) if day != race else ""
+        for e in plan:
+            e["detail"] = coach.details(e["title"], e.get("miles"), e.get("notes") or "", (report.get("fitness") or {}).get("paces_per_mile"), report.get("goal_pace"))
     order = lambda e: (not is_day(e["start"]), e["start"])
     return [{"date": day, **p, "events": sorted(p["events"], key=order)} for day, p in pages.items()]

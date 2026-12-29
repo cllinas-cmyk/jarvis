@@ -44,6 +44,7 @@ without your click, and it goes back to the old version if an update fails. To u
 - "Start my day."
 - "I'm running a marathon May 2nd and want to break four thirty. Build my plan."
 - Or open **Training** and click **Build my plan**. Your coach asks a few questions, builds it, then suggests changes as you go.
+- Already have a plan? Drag the file onto the **Training** tab. PDF, Word, Excel and screenshots all work, and it's copied as it is.
 - "I slept badly. Should I still run?"
 - "Hey coach, what do you make of my running?" or "That run felt like a 7 and my shin is sore."
 - "How did I train for my last half?" or "Give me my weekly training review."

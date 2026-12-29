@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date, timedelta
 import json
 
 from aiohttp import FormData
@@ -100,6 +101,15 @@ async def test_upload(setup):
         assert (await client.post("/upload", data=form, headers=mine)).status == status
     await asyncio.sleep(0.05)
     assert len(hub.brain.seen) == 1 and "Exam 1: Feb 10" in hub.brain.seen[0][1][0]["text"]
+
+
+async def test_a_training_plan_upload(setup):
+    hub, client, mine = setup
+    form = FormData()
+    form.add_field("file", b"Week 1: 20 miles", filename="plan.txt")
+    assert (await client.post("/upload?for=plan", data=form, headers=mine)).status == 200
+    await asyncio.sleep(0.05)
+    assert "own_plan" in hub.brain.seen[0][0] and hub.store.data["plan_files"] == ["plan.txt"]
 
 
 async def test_spoken_question_can_be_answered_on_screen(setup):
@@ -204,3 +214,31 @@ async def test_typing_cuts_off_the_last_answer(setup):
     hub.mode = "speaking"
     await hub.ask("something else")
     assert hub.voice.cancel.is_set()
+
+
+async def test_every_tab_opens(setup):
+    from playwright.async_api import async_playwright
+    hub, client, mine = setup
+    start = date.today() - timedelta(days=date.today().weekday())
+    program = {"race": "R", "race_date": (start + timedelta(days=13)).isoformat(), "goal": "", "goal_minutes": None, "race_miles": 26.2,
+               "weeks": [{"week_of": (start + timedelta(days=7 * n)).isoformat(), "miles": 20, "long_run": 8, "focus": ""} for n in range(2)]}
+    hub.store.add([{"kind": "workout", "title": "5 mi tempo", "start": date.today().isoformat(), "end": (date.today() + timedelta(days=1)).isoformat(), "miles": 5}])
+    hub.store.data["program"] = program
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(channel="chromium")
+        page, errors = await browser.new_page(viewport={"width": 1280, "height": 800}), []
+        page.set_default_timeout(5000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        await page.goto(f"http://127.0.0.1:{client.port}/")
+        weeks = [w | {"week_of": (start + timedelta(days=7 * n)).isoformat()} for n, w in enumerate(program["weeks"] * 9)]
+        asking = asyncio.create_task(hub.ask_open("Right?", plan=program | {"weeks": weeks}, workouts=[], concerns=["steep"], replaces=2))
+        await page.wait_for_selector("text=Save this plan")
+        for tab in ("training", "school", "calendar", "messages", "web", "setup", "home"):  # a tall card must not cover the tabs
+            await page.click(f"nav [data-tab={tab}]")
+        await page.click("nav [data-tab=training]")
+        assert "Warm-up" in await page.inner_text("#workout")
+        for sub in ("program", "whoop", "runs", "fitness", "today"):
+            await page.click(f"#sub [data-page={sub}]")
+        await page.click("text=Save this plan")
+        assert await asking is True and errors == []
+        await browser.close()

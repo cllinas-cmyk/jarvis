@@ -75,7 +75,8 @@ class Hub:
         return {"mode": self.mode, "voice": self.voice_status, "speech": self.speech.snapshot(), "log": self.log[-30:], "pending": pending,
                 "activity": self.activity, "looking": self.looking, "pace": self.store.data["pace"], "calendar_off": self.store.data["calendar_off"], "athlete": self.store.data["athlete"],
                 "suggestion": self.store.data["suggestion"], "panel": self.panel, "google": {app: {"connected": status in ("connected", "unread"), "checking": status == "checking", "problem": PROBLEMS.get(status, "")}
-                                                  for app, status in (("calendar", self.calendar_status), ("mail", self.gmail_status))}, "files": files.names(),
+                                                  for app, status in (("calendar", self.calendar_status), ("mail", self.gmail_status))}, "files": [n for n in files.names() if n not in self.store.data["plan_files"]],
+                "plan_files": [n for n in files.names() if n in self.store.data["plan_files"]],
                 "canvas": {"connected": bool(self.store.data["canvas_url"]), "error": self.canvas_error},
                 "garmin": {"connected": garmin.connected(), "error": self.garmin_error}, "whoop": whoop.connected(), "whoop_waiting": whoop.waiting(),
                 "strava": self.strava_summary(), "surfing": self.surfing, "videos": self.videos, "updated": self.updated,
@@ -258,14 +259,15 @@ class Hub:
             raise ValueError(f"No file called {name}")
         self.queued.append(name)
 
-    async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "", coaching: bool = False) -> str:
+    async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "", coaching: bool = False,
+                  doing: str = "") -> str:
         if self.pending and self.pending.get("open") and not spoken and not file:
             self.answer(self.pending["id"], shown or text)  # typing answers the question that's up
             return ""
         if not spoken and self.voice and self.mode == "speaking":
             self.voice.cancel.set()  # typing something new cuts off the last answer
         async with self.lock:
-            self.spoken, self.stopping = spoken, False
+            self.spoken, self.stopping, self.activity = spoken, False, doing
             self.gate.saw(text)
             self.said = [*self.said[-4:], text]
             if text == REVIEW:
@@ -378,6 +380,15 @@ class Hub:
         self.store.save()
         said = training.builder_text(answers)
         await self.ask("Build my training plan. These are my answers from the plan builder:\n" + said, shown="Build my plan.\n" + said, coaching=True)
+
+    async def use_plan(self, name: str) -> None:
+        """A plan they already have, from a file."""
+        if name not in files.names():
+            return
+        self.store.data["plan_files"] = [*[n for n in self.store.data["plan_files"] if n != name], name][-20:]
+        self.store.save()
+        await self.stop()  # their own plan beats whatever was being asked
+        await self.ask(training.OWN_PLAN.format(name=name), file=name, shown=f"Here's my training plan: {name}", coaching=True, doing="Reading your plan")
 
     async def check_in(self, day: str, effort: int, pain: str) -> None:
         training.save_checkin(self.store, day, effort, pain)

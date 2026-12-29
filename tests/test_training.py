@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from jarvis import coach, config, month, training
+from jarvis import coach, config, files, month, training
 from jarvis.hub import Hub
 
 TODAY = date.today()
@@ -140,3 +140,78 @@ async def test_looks_only_when_there_is_something_new(hub, monkeypatch):
     await training.look(hub)  # nothing new
     hub.store.data["coach_seen"] = {"date": TODAY.isoformat(), "key": "", "count": training.LOOKS_A_DAY}
     await training.look(hub)  # enough for today
+
+
+# --- a plan they already have
+
+def spreadsheet(path):
+    import openpyxl
+    book = openpyxl.Workbook()
+    book.active.append(["Week", "Mon", "Tue", "Total"])
+    book.active.append([datetime(2027, 1, 4), "Rest", "4 mi easy", 20])
+    book.save(path)
+
+
+def test_reads_spreadsheets(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "HOME", tmp_path / "home")
+    spreadsheet(tmp_path / "p.xlsx")
+    name = files.save("p.xlsx", (tmp_path / "p.xlsx").read_bytes())
+    assert "2027-01-04 | Rest | 4 mi easy | 20" in files.blocks(name)[0]["text"]
+    files.save("bad.xlsx", b"nope")
+    with pytest.raises(ValueError, match="Export it as a PDF"):
+        files.blocks("bad.xlsx")
+    with pytest.raises(ValueError, match="Export it as a PDF"):
+        files.save("plan.numbers", b"x")
+
+
+async def test_a_plan_file_goes_to_the_coach_not_school(hub):
+    files.save("plan.txt", b"Week 1: 20 miles")
+    await hub.use_plan("plan.txt")
+    text, more = hub.asked[0]
+    assert "own_plan" in text and more["file"] == "plan.txt" and more["coaching"]
+    shot = hub.snapshot()
+    assert shot["plan_files"] == ["plan.txt"] and "plan.txt" not in shot["files"]
+    await hub.use_plan("missing.txt")
+    assert len(hub.asked) == 1
+
+
+def test_own_workouts_start_this_week_and_skip_the_race():
+    race = (MONDAY + timedelta(days=20)).isoformat()
+    given = [{"date": (MONDAY + timedelta(days=n)).isoformat(), "title": "Run", "miles": 3} for n in (-7, 0, 20, 8)]
+    assert [w["start"] for w in training.own_workouts(given, MONDAY, race)] == [MONDAY.isoformat(), (MONDAY + timedelta(days=8)).isoformat()]
+
+
+async def test_their_own_plan_is_kept_as_it_is(hub):
+    from jarvis.tools import make_tools
+    race = MONDAY + timedelta(days=13)
+    old = hub.store.add([workout(TODAY + timedelta(days=1), "Old run")])[0]
+    tool = next(t for t in make_tools(hub) if t.name == "save_program")
+    args = {"race": "R", "race_date": race.isoformat(), "goal": "", "weeks": [
+        {"week_of": MONDAY.isoformat(), "miles": 20, "long_run": 10, "focus": ""}, {"week_of": (MONDAY + timedelta(days=7)).isoformat(), "miles": 60, "long_run": 30, "focus": ""}]}
+    with pytest.raises(ValueError, match="jumps"):  # not theirs, so the jump is refused
+        await tool.handler(args)
+    task = asyncio.create_task(tool.handler(args | {"own_plan": True, "workouts": [{"date": (MONDAY + timedelta(days=8)).isoformat(), "title": "Tempo 9 mi", "miles": 9}]}))
+    await asyncio.sleep(0.01)
+    assert hub.pending["replaces"] == 1 and any("jumps" in c for c in hub.pending["concerns"])
+    assert hub.store.data["program"] is None and hub.store.find(old["id"])  # nothing changes before the yes
+    hub.answer(hub.pending["id"], True)
+    await task
+    assert [i["title"] for i in hub.store.data["items"]] == ["Tempo 9 mi"] and hub.store.data["program"]["weeks"][1]["miles"] == 60
+
+
+PACES = {"easy": "10:00 to 11:00", "tempo": "8:30"}
+
+
+@pytest.mark.parametrize("title, miles, pace, time, says", [
+    ("5 mi tempo", 5, "8:30", "45 min", "3 miles at 8:30 a mile"), ("Easy run", 4, "10:00 to 11:00", "40 min", "4 miles at 10:00"),
+    ("Long run 14 mi", 14, "10:00 to 11:00", "2 h 25 min", "every 40 minutes"), ("6 mi pace", 6, "9:55", "1 h 0 min", "4 miles at 9:55"),
+    ("6 x 800", 6, "", "", "easy jog between"), ("Strength", 0, "", "", "squats"), ("Book club", 0, "", "", "")])
+def test_workout_details(title, miles, pace, time, says):
+    d = coach.details(title, miles, "", PACES, "9:55")
+    assert d["pace"] == pace and says in str(d["steps"]) and (not time or d["time"] == time)
+
+
+def test_details_dont_repeat_a_plan_that_spells_it_out():
+    d = coach.details("Tempo", 5, "Warm-up: 2 miles\nMain: 1 mile hard", PACES, None)
+    assert d["steps"] == [] and d["why"]
+    assert coach.details("Tempo", None, "", None, None)["steps"]  # works before there's any data
