@@ -73,30 +73,45 @@ def finish(address: str) -> None:
         raise ValueError("WHOOP didn't accept that. Copy both codes again, and paste the address within a minute or so.") from e
 
 
-def _local(record: dict) -> str:
-    """WHOOP gives the time in UTC and the zone the user was in."""
-    start = datetime.fromisoformat(record["start"].replace("Z", "+00:00"))
-    offset = record.get("timezone_offset") or "+00:00"
+def _local(stamp: str, offset: str | None) -> datetime:
+    """WHOOP gives times in UTC, and separately the zone the user was in."""
+    offset = offset or "Z"
     minutes = 0 if offset == "Z" else int(offset[1:3]) * 60 + int(offset[-2:])
-    return (start + timedelta(minutes=-minutes if offset[0] == "-" else minutes)).date().isoformat()
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")) + timedelta(minutes=-minutes if offset[0] == "-" else minutes)
 
 
-def summarize(recovery: list, sleep: list, workouts: list) -> dict:
+def summarize(cycles: list, recovery: list, sleep: list, workouts: list) -> dict:
+    """WHOOP's day, a "cycle", runs from one sleep to the next. Everything is matched to its cycle, never to its place in a list."""
     scored = lambda records: [r for r in records if r.get("score_state", "SCORED") == "SCORED" and r.get("score")]
-    days = [{"recovery": s["recovery_score"], "hrv": round(s["hrv_rmssd_milli"]), "resting_hr": s["resting_heart_rate"]}
-            for s in (r["score"] for r in scored(recovery))]
-    nights = [r["score"] for r in scored(sleep) if not r.get("nap")]
-    out = {"recovery": days[0] if days else None, "usual_hrv": round(sum(d["hrv"] for d in days) / len(days)) if days else None,
-           "sleep_hours": None, "sleep_score": None, "activities": []}
-    if nights:
-        stages = nights[0]["stage_summary"]
-        out["sleep_hours"] = round((stages["total_in_bed_time_milli"] - stages["total_awake_time_milli"]) / 3.6e6, 1)
-        out["sleep_score"] = nights[0].get("sleep_performance_percentage")
-    for w in scored(workouts):
-        score = w["score"]
+    cycles = sorted(cycles, key=lambda c: c["start"], reverse=True)
+    nights = {s["id"]: s for s in scored(sleep) if not s.get("nap")}
+    recovered = {r["cycle_id"]: r for r in scored(recovery)}
+    days = []
+    for c in cycles:
+        r, day = recovered.get(c["id"]), {"strain": round((c.get("score") or {}).get("strain") or 0, 1)}
+        night = nights.get(r["sleep_id"]) if r else None
+        # The day belongs to the morning you woke up, not the evening you fell asleep.
+        woke = _local(night["end"], night.get("timezone_offset")) if night else _local(r["created_at"], c.get("timezone_offset")) if r else None
+        if not woke:
+            continue
+        s = r["score"]
+        day |= {"date": woke.date().isoformat(), "recovery": round(s["recovery_score"]), "hrv": round(s["hrv_rmssd_milli"]),
+                "resting_hr": round(s["resting_heart_rate"]), "sleep_hours": None, "sleep_score": None}
+        if night:
+            stages = night["score"]["stage_summary"]
+            day["sleep_hours"] = round((stages["total_in_bed_time_milli"] - stages["total_awake_time_milli"]) / 3.6e6, 1)
+            day["sleep_score"] = night["score"].get("sleep_performance_percentage")
+        days.append(day)
+    now = days[0] if days and cycles[0]["id"] in recovered else None  # nothing yet if last night isn't scored
+    out = {"recovery": now, "days": days[:14], "usual_hrv": round(sum(d["hrv"] for d in days) / len(days)) if days else None,
+           "sleep_hours": now and now["sleep_hours"], "sleep_score": now and now["sleep_score"], "read_on": now and now["date"], "activities": []}
+    for w in sorted(scored(workouts), key=lambda w: w["start"], reverse=True):
+        score, start = w["score"], _local(w["start"], w.get("timezone_offset"))
         out["activities"].append({
-            "date": _local(w), "type": (w.get("sport_name") or "").lower(), "miles": round((score.get("distance_meter") or 0) / 1609.344, 1),
-            "strain": round(score.get("strain") or 0, 1), "avg_hr": score.get("average_heart_rate")})
+            "date": start.date().isoformat(), "start": start.strftime("%Y-%m-%dT%H:%M"), "type": (w.get("sport_name") or "activity").lower().removesuffix("_msk").replace("_", " "),
+            "length": round((_local(w["end"], None) - _local(w["start"], None)).total_seconds() / 60),
+            "miles": round((score.get("distance_meter") or 0) / 1609.344, 1), "strain": round(score.get("strain") or 0, 1),
+            "avg_hr": score.get("average_heart_rate"), "max_hr": score.get("max_heart_rate"), "calories": round((score.get("kilojoule") or 0) / 4.184)})
     return out
 
 
@@ -117,6 +132,4 @@ def read() -> dict:
             more = page.get("next_token")
             if not more or len(records) > 300:
                 return records
-    data = summarize(get("recovery", 30), get("activity/sleep", 4), get("activity/workout", 56))
-    data["read_on"] = datetime.now().date().isoformat()
-    return data
+    return summarize(get("cycle", 30), get("recovery", 30), get("activity/sleep", 30), get("activity/workout", 56))

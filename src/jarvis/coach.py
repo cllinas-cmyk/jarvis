@@ -179,7 +179,8 @@ def report(data: dict, today: date) -> dict:
     program, shape = data.get("program"), fitness(ran, today)
     monday = today - timedelta(days=today.weekday())
     out = {"last_7_days_miles": week if current else None, "usual_weekly_miles": usual, "recovery": recovery, "readiness": readiness,
-           "sleep_hours": sleep, "usual_hrv": band.get("usual_hrv"), "hrv": (band_now.get("recovery") or {}).get("hrv") or night.get("hrv"),
+           "sleep_hours": sleep, "usual_hrv": band.get("usual_hrv"), "strain": (band_now.get("recovery") or {}).get("strain"),
+           "resting_hr": (band_now.get("recovery") or {}).get("resting_hr"), "sleep_score": band_now.get("sleep_score") or night.get("sleep_score"), "hrv": (band_now.get("recovery") or {}).get("hrv") or night.get("hrv"),
            "missed": missed, "today": todays, "flags": flags, "has_data": bool(ran or watch or band),
            "data_ends": None if current else known.isoformat(), "history": history(ran, today), "fitness": None,
            "weekly_miles": [{"week_of": (w := monday - timedelta(weeks=n)).isoformat(), "miles": total(w, w + timedelta(days=6))}

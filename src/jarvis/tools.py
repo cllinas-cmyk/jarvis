@@ -139,7 +139,7 @@ def make_tools(hub) -> list:
                       "upcoming": [i for i in store.dashboard()["workouts"] if not i["done"]],
                       "recent_runs": [coach.brief(r) for r in coach.runs(data)[-25:]], "how_runs_felt": data["checkins"][-12:],
                       "garmin_last_night": (data["garmin"] or {}).get("last_night"),
-                      "whoop": {k: v for k, v in (data["whoop"] or {}).items() if k != "activities"},
+                      "whoop": {k: v for k, v in (data["whoop"] or {}).items() if k != "activities"} | {"recent_activities": ((data["whoop"] or {}).get("activities") or [])[:12]},
                       "other_training": [a for s in ("garmin", "strava") for a in (data[s] or {}).get("activities", [])[-40:]
                                          if "run" not in a["type"]][-10:]})
 

@@ -67,6 +67,8 @@ class Hub:
                 "garmin": {"connected": garmin.connected(), "error": self.garmin_error}, "whoop": whoop.connected(), "whoop_waiting": whoop.waiting(),
                 "strava": self.strava_summary(), "surfing": self.surfing, "videos": self.videos, "updated": self.updated,
                 "training": {"runs": [coach.brief(r) for r in coach.runs(self.store.data)[-12:]][::-1],
+                             "days": (self.store.data["whoop"] or {}).get("days", [])[::-1],
+                             "activities": (self.store.data["whoop"] or {}).get("activities", [])[:12],
                              "felt": self.store.data["checkins"][-6:][::-1]},
                 "canvas_site": self.store.data["canvas_site"], "canvas_address": config.CANVAS_ADDRESS,
                 "mail": self.store.data["mail"] or self.gmail is not None, "texts": self.store.data["texts"], "notes": self.notes,

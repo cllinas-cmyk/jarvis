@@ -166,12 +166,32 @@ async def test_whoop_connects_through_your_own_browser(hub, monkeypatch):
     assert sent["code"] == "abc" and whoop.connected() and not whoop.waiting() and "s3cret" not in json.dumps(hub.snapshot())
 
 
+def whoop_day(n, start, score, state="SCORED"):
+    """One WHOOP day: asleep at 11 PM Eastern on `start`, awake eight hours later."""
+    slept, woke = f"{start}T04:00:00.000Z", f"{start}T12:00:00.000Z"
+    return ({"id": n, "start": slept, "timezone_offset": "-05:00", "score": {"strain": 8.44}},
+            {"cycle_id": n, "sleep_id": f"s{n}", "created_at": woke, "score_state": state} | ({"score": {"recovery_score": score, "hrv_rmssd_milli": 40.4, "resting_heart_rate": 52.0}} if state == "SCORED" else {}),
+            {"id": f"s{n}", "nap": False, "start": slept, "end": woke, "timezone_offset": "-05:00",
+             "score": {"stage_summary": {"total_in_bed_time_milli": 28800000, "total_awake_time_milli": 3600000}, "sleep_performance_percentage": 80}})
+
+
 def test_whoop_numbers():
-    out = whoop.summarize(
-        [{"score_state": "PENDING_SCORE"}, {"score_state": "SCORED", "score": {"recovery_score": 31, "hrv_rmssd_milli": 40.4, "resting_heart_rate": 52}}],
-        [{"nap": True, "score": {}}, {"nap": False, "score": {"stage_summary": {"total_in_bed_time_milli": 28800000, "total_awake_time_milli": 3600000}, "sleep_performance_percentage": 80}}],
-        [{"start": "2027-01-05T02:00:00.000Z", "timezone_offset": "-05:00", "sport_name": "Running", "score": {"distance_meter": 8046.72, "strain": 11.23, "average_heart_rate": 150}}])
-    assert out["recovery"]["recovery"] == 31 and out["sleep_hours"] == 7 and out["activities"][0]["date"] == "2027-01-04" and out["activities"][0]["miles"] == 5
+    jog = {"start": "2027-01-05T02:00:00.000Z", "end": "2027-01-05T02:45:00.000Z", "timezone_offset": "-05:00", "sport_name": "running",
+           "score": {"distance_meter": 8046.72, "strain": 11.23, "average_heart_rate": 150, "max_heart_rate": 171, "kilojoule": 2092}}
+    lift = jog | {"start": "2027-01-05T22:00:00.000Z", "end": "2027-01-05T23:10:00.000Z", "sport_name": "weightlifting_msk", "score": {"strain": 6}}
+    nap = {"id": "nap", "nap": True, "start": "2027-01-05T19:00:00.000Z", "end": "2027-01-05T19:30:00.000Z", "score": {}}
+    days = [whoop_day(1, "2027-01-03", 3), whoop_day(3, "2027-01-05", 53), whoop_day(2, "2027-01-04", 88)]  # in no useful order
+    cycles, recovery, sleep = map(list, zip(*days))
+    out = whoop.summarize(cycles, recovery, [nap, *sleep], [jog, lift])
+    assert out["recovery"]["recovery"] == 53 and out["read_on"] == "2027-01-05" and out["sleep_hours"] == 7 and out["recovery"]["strain"] == 8.4
+    assert [(d["date"], d["recovery"]) for d in out["days"]] == [("2027-01-05", 53), ("2027-01-04", 88), ("2027-01-03", 3)]
+    assert [(a["type"], a["date"], a["length"], a["miles"], a["calories"]) for a in out["activities"]] == [
+        ("weightlifting", "2027-01-05", 70, 0.0, 0), ("running", "2027-01-04", 45, 5.0, 500)]
+    # Last night isn't scored yet: say nothing for today instead of passing off an old number
+    cycles, recovery, sleep = map(list, zip(*days, whoop_day(4, "2027-01-06", 0, "PENDING_SCORE")))
+    late = whoop.summarize(cycles, recovery, sleep, [])
+    assert late["recovery"] is None and late["read_on"] is None and len(late["days"]) == 3
+    assert whoop.summarize([], [], [], [])["days"] == []
 
 
 # --- coaching
