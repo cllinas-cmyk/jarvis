@@ -32,11 +32,16 @@ main { padding:20px 24px 24px; max-width:1500px; margin:auto }
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px } .stats div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:11px 13px }
 .stats b { display:block; font-size:21px; font-weight:600; font-variant-numeric:tabular-nums } .stats span { color:var(--dim); font-size:13px }
 table { border-collapse:collapse; width:100% } th, td { text-align:left; padding:7px 10px 7px 0; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; font-variant-numeric:tabular-nums } th { color:var(--dim); font-weight:500; font-size:13px }
-#whoop-part section { margin-top:0 } #recovery-bars { display:flex; gap:5px; align-items:flex-end; margin:10px 0 6px } #recovery-bars div { flex:1; min-width:0; text-align:center; font-size:12px; font-variant-numeric:tabular-nums } #recovery-bars i { display:block; border-radius:4px 4px 0 0; margin:3px 0 } #recovery-bars small { color:var(--dim) }
-#recovery-bars .good { background:var(--good) } #recovery-bars .mid { background:#e8cf5a } #recovery-bars .low { background:var(--bad) }
-#month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px } #month > div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 10px; min-height:136px }
-#month .today { border-color:var(--arc) } #month h3 { font-size:13px; font-weight:500; color:var(--dim); margin-bottom:6px } #month h3 b { color:var(--text); font-size:16px }
-#month p { font-size:12.5px; line-height:1.3; padding-left:7px; margin-bottom:6px; border-left:3px solid var(--arc); overflow-wrap:anywhere } #month .exam { border-color:var(--hot) } #month .due { border-color:var(--bad) } #month .shift { border-color:#b79cf5 } #month .workout { border-color:var(--good) } #month span { color:var(--dim) }
+#sub { display:flex; gap:4px; margin-bottom:22px; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none } #sub button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--dim); padding:8px 14px 10px; white-space:nowrap } #sub button[aria-pressed=true] { color:var(--text); border-color:var(--arc) }
+.page > section:first-child { margin-bottom:28px } .page .cols > section { margin-top:0 } .page tr.now td { color:var(--arc) }
+.day-bars { display:flex; gap:5px; align-items:flex-end; margin:10px 0 6px } .day-bars div { flex:1; min-width:0; text-align:center; font-size:12px; font-variant-numeric:tabular-nums } .day-bars i { display:block; border-radius:4px 4px 0 0; margin:3px 0 } .day-bars small { color:var(--dim) }
+.day-bars .good { background:var(--good) } .day-bars .mid { background:#e8cf5a } .day-bars .low { background:var(--bad) } .day-bars .slept { background:#4b8fb5 }
+#cal { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:24px; align-items:start } #cal-top { display:flex; align-items:center; gap:8px; margin-bottom:12px } #cal-top h2 { font-size:22px; color:var(--text); font-weight:600; border:0; margin:0 auto 0 0; padding:0 }
+#cal-names, #month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)) } #cal-names span { color:var(--dim); font-size:13px; padding:0 0 6px 8px } #month { border:1px solid var(--line); border-width:1px 0 0 1px }
+#month button { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left; min-width:0; background:var(--card); border:0 solid var(--line); border-width:0 1px 1px 0; border-radius:0; padding:7px 7px 5px; min-height:112px; height:100%; align-self:stretch; font-weight:400 } #month button[aria-pressed=true] { background:#10293a; box-shadow:inset 0 0 0 1.5px var(--arc) }
+#month .out { background:transparent } #month .out > * { opacity:.42 } #month b { align-self:flex-start; font-size:13.5px; font-weight:500; min-width:24px; line-height:24px; text-align:center; margin-bottom:3px } #month .today b { background:var(--arc); color:#04202b; border-radius:12px; font-weight:700 }
+.chip { display:block; font-size:12px; line-height:1.35; padding:1px 5px; margin-bottom:3px; border-left:3px solid var(--arc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .chip.exam { border-color:var(--hot) } .chip.assignment { border-color:var(--bad) } .chip.shift { border-color:#b79cf5 } .chip.workout, .chip.did { border-color:var(--good) } .chip.workout { background:#7fe0a71c } .chip.draft { border-left-style:dashed } .chip.rest { background:none; color:var(--dim) } .chip.done { text-decoration:line-through; color:var(--dim) } .more { font-size:11.5px; color:var(--dim); padding-left:8px }
+#cal-key { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px } #cal-key .chip { margin:0; background:none }
 #dock { position:fixed; left:0; right:0; bottom:0; z-index:6; background:linear-gradient(#070d1400,#070d14 26%); padding:26px 24px 16px } #dock > div { max-width:760px; margin:auto }
 #dock form { display:flex; gap:8px; align-items:center } #dock form input { flex:1; padding:12px 14px } #dock form button { padding:11px 16px }
 #mini { width:40px; height:40px; padding:0 !important; border-radius:50%; flex:none; border-color:var(--arc); background:radial-gradient(circle,#5fd4f4 0 22%,#5fd4f433 24% 100%) } #mini.listening { background:radial-gradient(circle,#7fe0a7 0 38%,#7fe0a733 40% 100%) } #mini.thinking { opacity:.6 } #mini.speaking { background:radial-gradient(circle,#5fd4f4 0 44%,#5fd4f433 46% 100%) }
@@ -88,7 +93,8 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
 #panel-body table { border-collapse:collapse; width:100%; margin:8px 0 } #panel-body th, #panel-body td { text-align:left; padding:6px 10px 6px 0; border-bottom:1px solid var(--line); vertical-align:top } #panel-body th { font-weight:600; font-size:13px }
 #offline { background:var(--bad); color:#2b0500; text-align:center; padding:8px }
 @media (max-width:1100px) { #home .cols { grid-template-columns:1fr 1fr } #center { grid-column:1/-1; order:-1 } header { flex-wrap:wrap } nav { order:3; width:100%; margin:0 } #mute { margin-left:auto } }
-@media (max-width:760px) { #tiles { grid-template-columns:1fr 1fr } #month { grid-template-columns:1fr } #month > div { min-height:0 } #month .empty { display:none } }
+@media (max-width:760px) { #tiles { grid-template-columns:1fr 1fr } #month button { min-height:58px; padding:4px 2px; flex-flow:row wrap; align-content:flex-start; justify-content:center; gap:3px 0 } #month b { flex:0 0 100%; min-width:0; margin:0 } #month .today b { flex:0 0 24px; margin:0 10px } #month .chip { display:inline-block; width:7px; height:7px; padding:0; margin:0 1px; border:0; border-radius:50%; background:var(--arc); color:transparent } #month .chip.exam { background:var(--hot) } #month .chip.assignment { background:var(--bad) } #month .chip.shift { background:#b79cf5 } #month .chip.workout, #month .chip.did { background:var(--good) } #month .chip.rest, .more { display:none } #cal-names span { padding:0 0 4px; text-align:center; font-size:12px } }
+@media (max-width:1000px) { #cal { grid-template-columns:minmax(0,1fr) } }
 @media (max-width:680px) { #home .cols { grid-template-columns:minmax(0,1fr) } main { padding:14px 16px } header { padding:10px 16px } #dock { padding:22px 12px 12px } .connect summary b { width:112px } }
 </style>
 </head>
@@ -119,19 +125,24 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
     </div>
   </div>
   <div id="training" class="view" hidden>
-    <section id="recovery"></section>
-    <div id="whoop-part" class="cols" style="margin-top:26px" hidden><section><h2>Recovery, last two weeks</h2><div id="recovery-days"></div></section><section><h2>WHOOP activities</h2><div id="activities"></div></section></div>
-    <div class="cols" style="margin-top:26px">
-      <div><section><h2 id="plan-title">Your plan</h2><div id="plan"></div></section><section><h2>Coming up</h2><div id="workouts"></div></section></div>
-      <div><section><h2>Your fitness</h2><div id="fitness"></div></section><section><h2>Recent runs</h2><div id="runs"></div></section></div>
-    </div>
+    <div id="sub" role="group" aria-label="Training pages"><button data-page="today">Today</button><button data-page="program">My program</button><button data-page="whoop">WHOOP</button><button data-page="runs">Runs</button><button data-page="fitness">Fitness</button></div>
+    <div class="page" data-page="today"><section id="recovery"></section><div class="cols"><section><h2>Today's training</h2><div id="today-plan"></div></section><section><h2>From your coach</h2><div id="advice"></div></section></div></div>
+    <div class="page" data-page="program"><section><h2 id="plan-title">Your plan</h2><div id="plan"></div></section><div class="cols"><section><h2>Coming up</h2><div id="workouts"></div></section><section><h2>Week by week</h2><div id="plan-weeks"></div></section></div></div>
+    <div class="page" data-page="whoop"><section id="whoop-now"></section><div class="cols"><div><section><h2>Recovery, last two weeks</h2><div id="recovery-days"></div></section><section><h2>Hours slept</h2><div id="sleep-days"></div></section></div><section><h2>Activities</h2><div id="activities"></div></section></div></div>
+    <div class="page" data-page="runs"><section id="run-stats"></section><div class="cols"><section><h2>Miles a week</h2><div id="miles"></div></section><section><h2>Recent runs</h2><div id="runs"></div></section></div></div>
+    <div class="page" data-page="fitness"><div class="cols"><section><h2>Where you are now</h2><div id="fitness"></div></section><section><h2>Your bests</h2><div id="bests"></div></section></div></div>
   </div>
   <div id="school" class="view cols" hidden>
     <div><section><h2>Exams</h2><div id="all-exams"></div></section></div>
     <div><section><h2>Assignments</h2><div id="all-due"></div></section></div>
     <div><section><h2>Syllabi and notes</h2><button id="drop">Drop a syllabus, work schedule or notes here, or click to choose</button><input type="file" id="file" hidden accept=".zip,.pdf,.docx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics"><div id="files" style="margin-top:10px"></div></section></div>
   </div>
-  <div id="calendar" class="view" hidden><div id="month"></div></div>
+  <div id="calendar" class="view" hidden><div id="cal">
+    <div><div id="cal-top"><h2 id="cal-title" aria-live="polite"></h2><button id="cal-today">Today</button><button id="cal-back" aria-label="Previous month">‹</button><button id="cal-next" aria-label="Next month">›</button></div>
+      <div id="cal-names" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="month"></div>
+      <div id="cal-key" class="small"><span class="chip">Calendar</span><span class="chip workout">Training</span><span class="chip workout draft">Training draft</span><span class="chip shift">Work</span><span class="chip exam">Exam</span><span class="chip assignment">Due</span></div></div>
+    <div id="cal-day"></div>
+  </div></div>
   <div id="messages" class="view cols" hidden><div><section><h2>Texts</h2><div id="texts"></div></section></div><div><section><h2>Email</h2><div id="mail"></div></section></div></div>
   <div id="web" class="view cols" hidden>
     <div><section><h2>Ask for anything on the web</h2><p class="dim">Say or type it. For most things a window opens and you can watch. Signing in, paying and buying are always yours to do.</p><div id="web-ideas" class="actions" style="flex-wrap:wrap"></div><p id="surfing" class="small" style="margin-top:14px"></p></section>
@@ -198,7 +209,7 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-let S = null, ws = null, day = 0, tab = 'home', shownPending = null, shownLog = '';
+let S = null, ws = null, day = 0, tab = 'home', calDay = '', calMonth = 0, page = 'today', shownPending = null, shownLog = '';
 
 // --- dates: "2027-02-03" or "2027-02-03T14:00", already in this Mac's time zone
 const D = s => new Date(s.length === 10 ? s + 'T00:00' : s);
@@ -223,6 +234,8 @@ const button = (label, text) => el('button', {className:'tool', textContent:labe
 const none = text => el('p', {className:'dim', textContent:text});
 const go = name => { tab = name; for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); };
+const showPage = name => { page = name; for (const v of document.querySelectorAll('.page')) v.hidden = v.dataset.page !== name;
+  for (const b of document.querySelectorAll('#sub button')) b.setAttribute('aria-pressed', String(b.dataset.page === name)); };
 const stat = (value, label) => value == null || value === '' ? [] : [el('div', {}, el('b', {textContent:value}), el('span', {textContent:label}))];
 const bars = (weeks, name) => { const top = Math.max(1, ...weeks.map(w => w.miles)); const b = el('div', {className:'weeks', role:'img'}, ...weeks.map(w => el('div', {style:`height:${w.miles / top * 100}%`, title:`Week of ${w.week_of}: ${w.miles} miles`})));
   b.setAttribute('aria-label', name + ': ' + weeks.map(w => w.miles).join(', ')); return b; };
@@ -254,11 +267,7 @@ function render() {
       [e.end && e.end.length > 10 ? 'until ' + clock(e.end) : '', e.location || e.notes].filter(Boolean).join(', ')})))) :
     [el('p', {className:'dim', textContent: S.calendar === 'checking' ? 'Checking your calendar' : 'Nothing scheduled'})]));
 
-  // Everything on the next three weeks
-  $('month').replaceChildren(...d.week.map((w, i) => el('div', {className: (i ? '' : 'today') + (w.events.length || d.due.some(a => !a.done && a.start.slice(0, 10) === w.date) ? '' : ' empty')},
-    el('h3', {}, D(w.date).toLocaleDateString([], {weekday:'short'}) + (i === 0 || D(w.date).getDate() === 1 ? ', ' + D(w.date).toLocaleDateString([], {month:'short'}) : '') + ' ', el('b', {textContent:D(w.date).getDate()})),
-    ...d.due.filter(a => !a.done && a.start.slice(0, 10) === w.date).map(a => el('p', {className:'due'}, el('span', {textContent:'Due '}), a.title)),
-    ...w.events.map(e => el('p', {className:e.kind}, e.start.length > 10 ? el('span', {textContent:clock(e.start) + ' '}) : '', e.title)))));
+  calendar();
 
   // School
   const exam = e => el('div', {className:'row'}, el('div', {className:'count' + (e.days <= 7 ? ' hot' : ''), textContent: e.days}),
@@ -297,24 +306,45 @@ function render() {
   const noPlan = () => none('Tell me your race date and goal, and I\'ll build your plan. Connect Strava, Garmin or WHOOP so it fits you.');
   $('coach').replaceChildren(...(plan ? road() : k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', textContent:'Miles a week, last 12 weeks'})] : [noPlan()]), ...d.workouts.slice(0, 3).map(workout));
   $('plan').replaceChildren(...(plan ? [...road(), el('p', {className:'small', style:'margin-top:8px', textContent:[plan.goal, k.goal_pace && `${k.goal_pace} a mile`, k.goal_check].filter(Boolean).join(', ')})] : [noPlan()]),
-    el('div', {className:'actions'}, plan ? button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.') : button('Build my plan', 'I want to build a marathon plan. Ask me what you need.'), button('Review my week', 'Give me my weekly training review.')));
+    el('div', {className:'actions'}, plan ? button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.') : button('Build my plan', 'I want to build a marathon plan. Ask me what you need.')));
   $('workouts').replaceChildren(...(d.workouts.length ? d.workouts.map(workout) : [none('No workouts planned this week.')]));
-  const recovery = [...stat(k.recovery != null ? Math.round(k.recovery) + '%' : null, 'WHOOP recovery'), ...stat(k.readiness, 'Garmin readiness'), ...stat(k.strain, 'WHOOP strain today'), ...stat(k.sleep_hours ? k.sleep_hours + ' h' : null, k.sleep_score ? `Sleep last night, ${Math.round(k.sleep_score)}%` : 'Sleep last night'),
-    ...stat(k.hrv, k.usual_hrv ? `HRV, usually ${k.usual_hrv}` : 'HRV'), ...stat(k.resting_hr, 'Resting heart rate'), ...stat(k.has_data ? k.last_7_days_miles : null, 'Miles in 7 days'), ...stat(k.usual_weekly_miles || null, 'Usual week')];
-  $('recovery').replaceChildren(recovery.length ? el('div', {className:'stats'}, ...recovery) : none('Connect WHOOP or Garmin to see recovery and sleep here.'));
-  const {days, activities} = S.training, zone = r => r >= 67 ? 'good' : r >= 34 ? 'mid' : 'low';
-  $('whoop-part').hidden = !days.length && !activities.length;
-  $('recovery-days').replaceChildren(...(days.length ? [el('div', {id:'recovery-bars', role:'img', ariaLabel:'WHOOP recovery: ' + days.map(x => `${short(x.date)} ${x.recovery}%`).join(', ')},
-    ...days.map(x => el('div', {title:`${short(x.date)}: recovery ${x.recovery}%, strain ${x.strain}, slept ${x.sleep_hours ?? '?'} h, HRV ${x.hrv}`}, el('span', {textContent:x.recovery}), el('i', {className:zone(x.recovery), style:`height:${Math.max(3, x.recovery)}px`}), el('small', {textContent:D(x.date).getDate()})))),
-    el('p', {className:'dim small', textContent: k.recovery != null ? 'Percent each morning. Green is 67 and up, yellow 34 to 66, red below 34.' : 'WHOOP hasn\'t scored today yet.'})] : [none('No recovery scores yet.')]));
+  const stats = (...boxes) => el('div', {className:'stats'}, ...boxes.flat()), connectTo = text => [none(text), el('button', {className:'tool', textContent:'Open Connections', onclick: () => go('setup')})];
+  const table = rows => el('table', {}, ...rows.map(([a, b]) => el('tr', {}, el('th', {textContent:a}), el('td', {textContent:b}))));
+  const {days, activities, runs} = S.training, zone = r => r >= 67 ? 'good' : r >= 34 ? 'mid' : 'low', band = k.recovery != null ? days[days.length - 1] : null;
+  const percent = x => x == null ? null : Math.round(x) + '%', hours = x => x ? x + ' h' : null;
+
+  // Training: today
+  const recovery = [stat(percent(k.recovery), 'WHOOP recovery'), stat(k.readiness, 'Garmin readiness'), stat(hours(k.sleep_hours), 'Sleep last night'), stat(k.has_data ? k.last_7_days_miles : null, 'Miles in 7 days')].flat();
+  $('recovery').replaceChildren(...(recovery.length ? [stats(recovery)] : connectTo('Connect WHOOP or Garmin to see recovery and sleep here.')));
+  const now_ = S.month.find(x => x.date === d.week[0].date), planned = now_.events.filter(e => e.kind === 'workout');
+  $('today-plan').replaceChildren(...planned.map(w => w.id ? workout(w) : el('div', {className:'row'}, el('div', {className:'grow'}, w.title, el('div', {className:'dim small', textContent:w.notes})))),
+    ...(planned.length ? [] : plan ? [none('Rest day.')] : [noPlan()]), ...(now_.did.length ? [el('p', {className:'small dim', style:'margin-top:10px', textContent:'Done today: ' + now_.did.map(x => x.title).join(', ')})] : []));
+  $('advice').replaceChildren(...(k.flags.length ? k.flags.map(x => el('div', {className:'row', textContent:x})) : [none(k.has_data ? 'No warnings today.' : 'Nothing to go on yet.')]),
+    el('div', {className:'actions'}, button('What should I do today?', 'What should I do for training today, given my recovery and my plan?'), button('Review my week', 'Give me my weekly training review.')));
+
+  // Training: my program
+  $('plan-weeks').replaceChildren(plan ? el('table', {}, el('tr', {}, ...['Week of', 'Miles', 'Long run', 'Focus'].map(x => el('th', {textContent:x}))),
+    ...plan.weeks.map(w => el('tr', {className: k.this_week && w.week_of === k.this_week.week_of ? 'now' : ''}, ...[D(w.week_of).toLocaleDateString([], {month:'short', day:'numeric'}), w.miles, w.long_run, w.focus].map(x => el('td', {textContent:x}))))) : none('Each week shows up here once you have a plan.'));
+
+  // Training: WHOOP
+  $('whoop-now').replaceChildren(...(band ? [stats(stat(percent(band.recovery), 'Recovery'), stat(band.strain, 'Strain today'), stat(hours(band.sleep_hours), 'Slept'), stat(percent(band.sleep_score), 'Sleep score'), stat(band.hrv, k.usual_hrv ? `HRV, usually ${k.usual_hrv}` : 'HRV'), stat(band.resting_hr, 'Resting heart rate'))]
+    : S.whoop ? [none("WHOOP hasn't scored today yet.")] : connectTo('Connect WHOOP to fill this page.')));
+  const dayBars = (what, value, height, color) => el('div', {className:'day-bars', role:'img', ariaLabel:`${what}: ` + days.map(x => `${short(x.date)} ${value(x) ?? 'unknown'}`).join(', ')},
+    ...days.map(x => el('div', {title:`${short(x.date)}: recovery ${x.recovery}%, strain ${x.strain}, slept ${x.sleep_hours ?? '?'} h, HRV ${x.hrv}`}, el('span', {textContent:value(x) ?? ''}), el('i', {className:color(x), style:`height:${Math.max(3, height(x))}px`}), el('small', {textContent:D(x.date).getDate()}))));
+  $('recovery-days').replaceChildren(...(days.length ? [dayBars('WHOOP recovery', x => x.recovery, x => x.recovery, x => zone(x.recovery)), el('p', {className:'dim small', textContent:'Percent each morning. Green is 67 and up, yellow 34 to 66, red below 34.'})] : [none('No recovery scores yet.')]));
+  $('sleep-days').replaceChildren(days.length ? dayBars('Hours slept', x => x.sleep_hours, x => (x.sleep_hours || 0) * 9, () => 'slept') : none('No sleep yet.'));
   $('activities').replaceChildren(activities.length ? el('table', {}, el('tr', {}, ...['Activity', 'Time', 'Strain', 'Heart rate'].map(x => el('th', {textContent:x}))),
     ...activities.map(a => el('tr', {}, el('td', {}, a.type[0].toUpperCase() + a.type.slice(1), el('div', {className:'dim small', textContent:[short(a.start || a.date), a.miles ? `${a.miles} mi` : '', a.calories ? `${a.calories} cal` : ''].filter(Boolean).join(', ')})),
       el('td', {textContent: a.length == null ? '' : a.length >= 60 ? `${Math.floor(a.length / 60)}h ${a.length % 60}m` : `${a.length} min`}), el('td', {textContent:a.strain}), el('td', {textContent:a.avg_hr || ''})))) : none('No activities in the last 8 weeks.'));
-  $('fitness').replaceChildren(...(k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', style:'margin-bottom:12px', textContent: k.data_ends ? `Miles a week. My copy of your runs ends ${short(k.data_ends)}.` : 'Miles a week, last 12 weeks'})] : [none('Connect Strava or Garmin and I\'ll learn from every run you\'ve logged.')]),
-    ...(f ? [el('table', {}, ...[['Marathon today, roughly', f.marathon_estimate.map(x => x.slice(0, -3)).join(' to ')], ['Easy pace', f.paces_per_mile.easy + ' a mile'], ['Tempo pace', f.paces_per_mile.tempo + ' a mile'],
-      ...Object.entries(h.best_times).map(([n, b]) => ['Best ' + n, `${b.time}, ${D(b.date).toLocaleDateString([], {month:'short', year:'numeric'})}`]), ['Longest run', `${h.longest_ever.miles.toFixed(1)} mi`], ['Biggest week', `${h.biggest_week.miles} mi`]].map(([a, b]) => el('tr', {}, el('th', {textContent:a}), el('td', {textContent:b}))))] : []));
-  $('runs').replaceChildren(S.training.runs.length ? el('table', {}, el('tr', {}, ...['Day', 'Miles', 'Pace', 'Heart rate'].map(x => el('th', {textContent:x}))),
-    ...S.training.runs.map(r => { const felt = S.training.felt.find(c => c.date === r.date); return el('tr', {}, el('td', {}, D(r.date).toLocaleDateString([], {month:'short', day:'numeric'}), el('div', {className:'dim small', textContent:[r.name, felt && `felt ${felt.effort}/10`, felt && felt.pain].filter(Boolean).join(', ')})), ...[r.miles.toFixed(1), r.pace || '', r.avg_hr || ''].map(x => el('td', {textContent:x}))); })) : none('No runs yet.'));
+
+  // Training: runs and fitness
+  $('run-stats').replaceChildren(...(k.has_data ? [stats(stat(k.last_7_days_miles, 'Miles in 7 days'), stat(k.usual_weekly_miles || null, 'Usual week'), stat(h && h.runs_a_week_lately, 'Runs a week lately'), stat(h && h.longest_last_12_weeks ? h.longest_last_12_weeks.toFixed(1) : null, 'Longest in 12 weeks'))] : connectTo("Connect Garmin or Strava and I'll learn from every run you've logged.")));
+  $('miles').replaceChildren(...(k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', textContent: k.data_ends ? `My copy of your runs ends ${short(k.data_ends)}.` : 'Last 12 weeks. The bright bar is this week.'})] : [none('No runs yet.')]));
+  $('fitness').replaceChildren(f ? table([['Marathon today, roughly', f.marathon_estimate.map(x => x.slice(0, -3)).join(' to ')], ['Easy pace', f.paces_per_mile.easy + ' a mile'], ['Tempo pace', f.paces_per_mile.tempo + ' a mile'], ...(k.goal_pace ? [['Goal pace', k.goal_pace + ' a mile']] : [])]) : none('I need a run of 3 miles or more from the last six months to work this out.'),
+    ...(f ? [el('p', {className:'dim small', style:'margin-top:10px', textContent:`Worked out from your ${f.based_on.miles.toFixed(1)} mile run on ${short(f.based_on.date)}. ${f.caution}`})] : []));
+  $('bests').replaceChildren(h ? table([...Object.entries(h.best_times).map(([n, b]) => ['Best ' + n, `${b.time}, ${D(b.date).toLocaleDateString([], {month:'short', year:'numeric'})}`]), ['Longest run', `${h.longest_ever.miles.toFixed(1)} mi`], ['Biggest week', `${h.biggest_week.miles} mi`], ['All your runs', `${h.runs} runs, ${h.miles.toLocaleString()} mi`]]) : none('Your records show up here once I can see your runs.'));
+  $('runs').replaceChildren(runs.length ? el('table', {}, el('tr', {}, ...['Day', 'Miles', 'Pace', 'Heart rate'].map(x => el('th', {textContent:x}))),
+    ...runs.map(r => { const felt = S.training.felt.find(c => c.date === r.date); return el('tr', {}, el('td', {}, D(r.date).toLocaleDateString([], {month:'short', day:'numeric'}), el('div', {className:'dim small', textContent:[r.name, felt && `felt ${felt.effort}/10`, felt && felt.pain].filter(Boolean).join(', ')})), ...[r.miles.toFixed(1), r.pace || '', r.avg_hr || ''].map(x => el('td', {textContent:x}))); })) : none('No runs yet.'));
 
   // At a glance
   const now = Date.now(), next = d.week.flatMap(w => w.events).find(e => e.start.length > 10 && D(e.start) > now), soon = open.filter(i => i.days <= 7).length, unread = (S.inbox ? S.inbox.unread : 0) + S.recent_texts.filter(m => m.unread).length;
@@ -456,7 +486,57 @@ for (const [label, text] of [['Start my day','Start my day.'],['What\'s new','Wh
   $('quick').append(el('button', {textContent:label, onclick: () => ask(text)}));
 for (const text of ['Pull up a video on foam rolling for runners', 'Find 10Ks near me in March', 'Compare prices on running shoes'])
   $('web-ideas').append(el('button', {className:'tool', textContent:text, onclick: () => ask(text + '.')}));
+for (const b of document.querySelectorAll('#sub button')) b.onclick = () => showPage(b.dataset.page);
+showPage(page);
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => { go(b.dataset.tab); if (S) render(); };
+// The month page. Dates are plain text like 2027-01-04, so time zones can't shift them.
+const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+function calendar() {
+  const pages = new Map(S.month.map(x => [x.date, x])), today = S.dashboard.week[0].date, blank = {events:[], did:[]};
+  const first = D(today); first.setDate(1); first.setMonth(first.getMonth() + calMonth);
+  const lastPage = S.month[S.month.length - 1].date, following = new Date(first.getFullYear(), first.getMonth() + 1, 1);
+  if (!calDay) calDay = today;
+  $('cal-title').textContent = first.toLocaleDateString([], {month:'long', year:'numeric'});
+  $('cal-back').disabled = calMonth === 0; $('cal-next').disabled = iso(following) > lastPage;
+  const cells = [], at = new Date(first); at.setDate(1 - first.getDay());
+  const chip = e => { const rest = e.title === 'Rest', c = el('span', {className:`chip ${e.kind || 'did'}` + (e.draft ? ' draft' : '') + (rest ? ' rest' : '') + (e.done ? ' done' : '')});
+    c.append((e.kind === 'assignment' ? 'Due: ' : e.start && e.start.length > 10 ? clock(e.start).replace(':00', '') + ' ' : '') + e.title); return c; };
+  do {
+    for (let n = 0; n < 7; n++) {
+      const key = iso(at), page = pages.get(key) || blank, all = [...page.events, ...page.did];
+      all.sort((a, b) => (b.kind === 'workout') - (a.kind === 'workout'));  // training first
+      const shown = all.length > 4 ? all.slice(0, 3) : all;
+      cells.push(el('button', {className:(at.getMonth() === first.getMonth() ? '' : 'out ') + (key === today ? 'today' : ''), ariaPressed:String(key === calDay), ariaLabel:`${D(key).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})}: ${all.map(e => e.title).join(', ') || 'nothing'}`,
+        onclick: () => { calDay = key; calendar(); if (innerWidth <= 1000) $('cal-day').scrollIntoView({block:'nearest', behavior:'smooth'}); }},
+        el('b', {textContent:at.getDate()}), ...shown.map(chip), ...(all.length > shown.length ? [el('span', {className:'more', textContent:`+${all.length - shown.length} more`})] : [])));
+      at.setDate(at.getDate() + 1);
+    }
+  } while (at < following);
+  $('month').replaceChildren(...cells);
+
+  // The day you picked
+  const page = pages.get(calDay) || blank, plan = S.dashboard.program, training = page.events.filter(e => e.kind === 'workout'), rest = page.events.filter(e => e.kind !== 'workout');
+  const monday = D(calDay); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+  const week = plan && plan.weeks.find(w => w.week_of === iso(monday)), good = 'Fit it around my classes, shifts and exams.';
+  const line = e => el('div', {className:'row' + (e.done ? ' done' : '')},
+    ...(e.id && ['workout', 'assignment'].includes(e.kind) ? [el('input', {type:'checkbox', checked:e.done, ariaLabel:'Done: ' + e.title, onchange: x => send({type:'done', id:e.id, done:x.target.checked})})] : []),
+    el('div', {className:'grow'}, e.title, el('div', {className:'dim small', textContent:[e.kind === 'assignment' ? 'Due' : '', e.start && e.start.length > 10 ? clock(e.start) + (e.end && e.end.length > 10 && e.end.slice(0, 10) === e.start.slice(0, 10) ? ' to ' + clock(e.end) : '') : '', e.location, e.course].filter(Boolean).join(', ')}),
+      e.notes ? el('div', {className:'small', textContent:e.notes}) : ''));
+  const part = (name, ...rows) => rows.length ? [el('section', {}, el('h2', {textContent:name}), ...rows)] : [];
+  const upcoming = calDay >= today;
+  $('cal-day').replaceChildren(el('h2', {textContent:D(calDay).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'}), style:'font-size:18px;color:var(--text)'}),
+    ...(page.recovery != null ? [el('p', {className:'small dim', style:'margin:8px 0 14px', textContent:`WHOOP recovery ${page.recovery}%`})] : []),
+    ...part('Training', ...training.map(line),
+      ...(!training.length ? [none(!plan ? 'No training plan yet.' : week && upcoming ? 'Rest day.' : 'Nothing planned.')] : []),
+      ...(week ? [el('p', {className:'small dim', textContent:`This week: ${week.miles} miles, long run ${week.long_run}. ${week.focus}`})] : []),
+      ...(training.some(e => e.draft) ? [el('p', {className:'small dim', textContent:'This is a draft from your plan. Your coach can fit it to your real week.'})] : []),
+      ...(upcoming && !plan ? [button('Build my plan', 'I want to build a marathon plan. Ask me what you need.')] : []),
+      ...(upcoming && training.some(e => e.draft) ? [button('Plan this week for me', `Plan my daily workouts for the week of ${iso(monday)}. ${good}`)] : upcoming && training.length ? [button('Change this workout', `I want to change my workout on ${calDay}. Ask me what I need.`)] : [])),
+    ...part('What you did', ...page.did.map(line)), ...part('Schedule', ...(rest.length ? rest.map(line) : [none('Nothing scheduled.')])),
+    ...(iso(new Date(first.getFullYear(), first.getMonth(), 28)) > S.month[83].date ? [el('p', {className:'small dim', textContent:'Google Calendar events show up here as the month gets closer.'})] : []));
+}
+const turn = by => { calMonth += by; const f = D(S.dashboard.week[0].date); f.setDate(1); f.setMonth(f.getMonth() + calMonth); calDay = calMonth ? iso(f) : ''; calendar(); };
+$('cal-back').onclick = () => turn(-1); $('cal-next').onclick = () => turn(1); $('cal-today').onclick = () => { calMonth = 0; turn(0); };
 const openConnect = name => { go('setup'); if (S) render(); for (const c of document.querySelectorAll('.connect')) c.open = c.id === 'c-' + name; if (name) $('c-' + name).scrollIntoView({block:'center'}); };
 $('f-canvas').onsubmit = e => { e.preventDefault(); send({type:'connect_canvas', url:$('canvas-address').value}); };
 $('f-site').onsubmit = e => { e.preventDefault(); if ($('site-url').value.trim()) send({type:'connect_site', name:$('site-name').value, url:$('site-url').value, work:$('site-work').checked, user:$('site-user').value, password:$('site-pass').value}); $('site-pass').value = ''; };

@@ -98,6 +98,11 @@ class Store:
         done = set(self.data["canvas_done"])
         return self.data["items"] + [i | {"done": i["id"] in done} for i in self.data["canvas"]]
 
+    def merged(self) -> list[dict]:
+        """Jarvis's own dates and Google Calendar's. The same exam can be in both, so it's shown once."""
+        own = [i for i in self.data["items"] if i["kind"] != "assignment"]
+        return own + [e | {"kind": "calendar"} for e in self.data["calendar"] if not any(same(e, i) for i in own)]
+
     def dashboard(self, now: datetime | None = None, days: int = 7) -> dict:
         """What the screen shows and what Claude sees when it asks how things stand."""
         now = now or datetime.now()
@@ -105,10 +110,7 @@ class Store:
         items = sorted(self.all_items(), key=lambda i: parse(i["start"]))
         until = lambda i: (parse(i["start"]).date() - today).days
 
-        calendar = [e | {"kind": "calendar"} for e in self.data["calendar"]]
-        own = [i for i in items if i["kind"] != "assignment"]
-        # The same exam can be in Jarvis and Google Calendar. Show it once.
-        merged = own + [e for e in calendar if not any(same(e, i) for i in own)]
+        merged = self.merged()
 
         def on_day(e, day):
             start = parse(e["start"])

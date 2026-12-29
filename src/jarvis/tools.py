@@ -7,7 +7,7 @@ import uuid
 
 from claude_agent_sdk import create_sdk_mcp_server, tool
 
-from . import coach, files, macapps, surf
+from . import coach, files, macapps, month, surf
 from .browser import RISKY, host_of, on_site
 from .gate import details, spoken_time
 from .store import KINDS, clean_item, same
@@ -136,6 +136,7 @@ def make_tools(hub) -> list:
         await hub.refresh_training()
         data = store.data
         return reply({"report": store.dashboard()["coach"], "program": data["program"], "profile": data["training_profile"],
+                      "draft_on_calendar": [{k: d[k] for k in ("start", "title")} for day, d in sorted(month.draft(data, datetime.now().date(), None).items())][:14],
                       "upcoming": [i for i in store.dashboard()["workouts"] if not i["done"]],
                       "recent_runs": [coach.brief(r) for r in coach.runs(data)[-25:]], "how_runs_felt": data["checkins"][-12:],
                       "garmin_last_night": (data["garmin"] or {}).get("last_night"),

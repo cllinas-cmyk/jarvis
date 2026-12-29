@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 
-from . import canvas, canvas_site, coach, config, files, garmin, logins, macapps, strava, updates, whoop
+from . import canvas, canvas_site, coach, config, files, garmin, logins, macapps, month, strava, updates, whoop
 from .brain import Brain, JarvisError, read_calendar, read_gmail
 from .browser import Browser, BrowserError, SignedOut, clean_address, host_of
 from .gate import Gate
@@ -74,7 +74,8 @@ class Hub:
                 "mail": self.store.data["mail"] or self.gmail is not None, "texts": self.store.data["texts"], "notes": self.notes,
                 "sites": [{k: s.get(k) for k in ("name", "url", "work", "saved_login")} for s in self.store.data["sites"]],
                 "inbox": self.all_mail(), "version": updates.current(), "update": self.update, "recent_texts": self.texts[:30], "setup_hidden": self.store.data["setup_hidden"],
-                "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard}
+                "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard,
+                "month": month.days(self.store, date.today(), dashboard["coach"])}
 
     def notices(self, dashboard: dict) -> list[dict]:
         """Things worth acting on, each with a button that asks Jarvis to do it."""

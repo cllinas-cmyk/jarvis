@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient, ClaudeSDKError, HookMatcher,
                               ResultMessage, query)
 
-from . import config
+from . import config, month
 from .store import normalize
 from .tools import make_server
 
@@ -75,6 +75,10 @@ honest if it's a stretch. First save_program for the whole build-up, then propos
 miles on every run and a pace range in the notes, taken from paces_per_mile. Each week's workouts should add up to that \
 week's miles. Mostly easy running, easier weeks along the way, a taper, strength work, and practice for eating, drinking \
 and race pace on long runs. Fit it around classes, shifts and exams.
+
+The calendar shows a simple draft for plan weeks without saved workouts: draft_on_calendar. It's only a starting point. When \
+you propose a week's workouts, plan the whole week, rest days left empty, and they replace the draft. If they ask what a draft \
+day includes, tell them and offer to plan that week properly.
 
 Changes: use adjust_workouts, with the reason. Low recovery, poor sleep or a hard week of exams means easier or shorter. \
 Never add missed miles back on. If data_ends is set, you don't know about runs after that date: say so and ask.
@@ -279,13 +283,15 @@ async def _fetch(prompt: str, tool: str, find, extra_servers: dict | None) -> li
 
 
 async def read_calendar(extra_servers: dict | None = None) -> list[dict] | None:
-    """The next three weeks from every connected Google Calendar account."""
-    today = datetime.now().date()
+    """This month and next, from every connected Google Calendar account."""
+    first = month.first_day(datetime.now().date())
+    step = month.AHEAD // 4  # in parts, so no answer is too big
+    parts = "; ".join(f"{first + timedelta(days=n * step)}T00:00:00 to {first + timedelta(days=(n + 1) * step)}T00:00:00" for n in range(4))
     return await _fetch(
         f"Find the Google Calendar list_events tools. There is one for each connected account, with similar names: search "
-        f"with max_results 20 to be sure you have them all. Call each one on the primary calendar with startTime "
-        f"{today}T00:00:00, endTime {today + timedelta(days=21)}T00:00:00, orderBy startTime and pageSize 250. If there is a "
-        f"nextPageToken, get the next page too. Then reply only: done. If there is no such tool, reply only: none.",
+        f"with max_results 20 to be sure you have them all. Call each one on the primary calendar once for each of these "
+        f"four startTime to endTime ranges, all at the same time: {parts}. Use orderBy startTime and pageSize 250. If there "
+        f"is a nextPageToken, get the next page too. Then reply only: done. If there is no such tool, reply only: none.",
         r"mcp__.*[Cc]alendar\w*__list_events", find_events, extra_servers)
 
 
