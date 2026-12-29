@@ -1,0 +1,40 @@
+[project]
+name = "jarvis"
+version = "0.7.1"
+description = "Hands-free student assistant for macOS"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "aiohttp>=3.10,<4",
+  "claude-agent-sdk>=0.2.205,<0.3",
+  "faster-whisper>=1.2,<2",
+  "garminconnect>=0.3.23,<0.4",
+  "icalendar>=7,<8",
+  "kokoro-onnx>=0.7,<0.8",
+  "numpy>=2",
+  "openwakeword==0.6.0",
+  "playwright>=1.60,<2",
+  "keyring>=25,<26",
+  "pywebview>=6,<7",
+  "python-docx>=1.2,<2",
+  "requests>=2.32,<3",
+  "recurring-ical-events>=3.10,<4",
+  "sounddevice>=0.5",
+]
+
+[project.scripts]
+jarvis = "jarvis.app:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+
+[tool.uv]
+# Jarvis uses the macOS microphone and `say`; its speech engine ships only for Apple Silicon.
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
