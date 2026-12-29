@@ -1,13 +1,14 @@
 """Connects the screen, the voice, Claude and what's stored. Everything the screen shows comes from here."""
 import asyncio
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import json
+import re
 import subprocess
 import threading
 import time
 import uuid
 
-from . import canvas, canvas_site, coach, config, files, garmin, logins, macapps, month, strava, updates, whoop
+from . import canvas, canvas_site, coach, config, files, garmin, logins, macapps, month, strava, training, updates, whoop
 from .brain import PROBLEMS, Brain, JarvisError, read_calendar, read_gmail
 from .browser import Browser, BrowserError, SignedOut, clean_address, host_of
 from .gate import Gate
@@ -17,6 +18,14 @@ from .surf import Surfer
 
 
 REVIEW = "Give me my weekly training review."
+DOING = {"coach_report": "Going over your training", "past_runs": "Looking back at your old runs", "save_program": "Writing your plan",
+         "propose_items": "Laying out your workouts", "adjust_workouts": "Changing your plan", "get_dashboard": "Checking your week",
+         "list_events": "Checking your calendar", "create_event": "Updating your calendar", "delete_event": "Updating your calendar",
+         "search_threads": "Checking your email", "WebSearch": "Searching the web", "WebFetch": "Reading a page", "web_open": "Opening a website",
+         "read_file": "Reading your file"}
+COACHING = ("[They're typing to you as their coach in the Training tab. This isn't read aloud, so write like a real coach messaging their "
+            "runner: up to about 120 words in short paragraphs, plain text, no markdown. If you need something from them, use ask_athlete "
+            "so they can tap an answer. Put changes through adjust_workouts, propose_items or save_program, don't just describe them.]\n")
 
 
 class Hub:
@@ -38,6 +47,8 @@ class Hub:
         self.pending: dict | None = None
         self.panel: dict | None = None
         self.stopping = False
+        self.activity = ""               # what Claude is doing right now, in plain words
+        self.looking = False             # the coach is going over your training
         self.spoken = False            # was the current request made out loud?
         self.lock = asyncio.Lock()
         self.queued: list[str] = []
@@ -62,7 +73,8 @@ class Hub:
     def snapshot(self) -> dict:
         pending = {k: v for k, v in self.pending.items() if k != "future"} if self.pending else None
         return {"mode": self.mode, "voice": self.voice_status, "speech": self.speech.snapshot(), "log": self.log[-30:], "pending": pending,
-                "panel": self.panel, "google": {app: {"connected": status in ("connected", "unread"), "checking": status == "checking", "problem": PROBLEMS.get(status, "")}
+                "activity": self.activity, "looking": self.looking, "pace": self.store.data["pace"], "calendar_off": self.store.data["calendar_off"], "athlete": self.store.data["athlete"],
+                "suggestion": self.store.data["suggestion"], "panel": self.panel, "google": {app: {"connected": status in ("connected", "unread"), "checking": status == "checking", "problem": PROBLEMS.get(status, "")}
                                                   for app, status in (("calendar", self.calendar_status), ("mail", self.gmail_status))}, "files": files.names(),
                 "canvas": {"connected": bool(self.store.data["canvas_url"]), "error": self.canvas_error},
                 "garmin": {"connected": garmin.connected(), "error": self.garmin_error}, "whoop": whoop.connected(), "whoop_waiting": whoop.waiting(),
@@ -70,12 +82,13 @@ class Hub:
                 "training": {"runs": [coach.brief(r) for r in coach.runs(self.store.data)[-12:]][::-1],
                              "days": (self.store.data["whoop"] or {}).get("days", [])[::-1],
                              "activities": (self.store.data["whoop"] or {}).get("activities", [])[:12],
+                             "load": coach.load(self.store.data, date.today()),
                              "felt": self.store.data["checkins"][-6:][::-1]},
                 "canvas_site": self.store.data["canvas_site"], "canvas_address": config.CANVAS_ADDRESS,
                 "mail": self.store.data["mail"] or self.gmail_status in ("connected", "unread") or self.gmail is not None, "texts": self.store.data["texts"], "notes": self.notes,
                 "sites": [{k: s.get(k) for k in ("name", "url", "work", "saved_login")} for s in self.store.data["sites"]],
                 "inbox": self.all_mail(), "version": updates.current(), "update": self.update, "recent_texts": self.texts[:30], "setup_hidden": self.store.data["setup_hidden"],
-                "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard,
+                "hidden": self.store.data["hidden"], "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard,
                 "month": month.days(self.store, date.today(), dashboard["coach"])}
 
     def notices(self, dashboard: dict) -> list[dict]:
@@ -98,7 +111,18 @@ class Hub:
         if dashboard["program"] and self.store.data["reviewed"] != self._week() and date.today().weekday() in (6, 0) \
                 and dashboard["coach"]["days_to_race"] >= 0:
             out.append({"text": "Your training week is done. Let's look at how it went.", "label": "Review my week", "ask": REVIEW})
-        return out
+        for n in out:  # numbers change daily, so they don't bring a hidden card back
+            n["id"] = re.sub(r"[\d.]+", "#", n["text"]) if n["label"] == "Adjust my plan" else n["text"]
+        return [n for n in out if n["id"] not in self.store.data["hidden"]]
+
+    def hide(self, card: str) -> None:
+        """Ignore a card on Home or in Training. It only comes back if it has something new to say."""
+        if card == "suggestion":
+            self.store.data["suggestion"] = None
+        else:
+            self.store.data["hidden"] = [*self.store.data["hidden"], card[:600]][-60:]
+        self.store.save()
+        self.push()
 
     @staticmethod
     def _week() -> str:
@@ -153,6 +177,10 @@ class Hub:
         self.mode = mode
         self.push()
 
+    def doing(self, action: str) -> None:
+        self.activity = DOING.get(action, self.activity)
+        self.push()
+
     def show(self, title: str, text: str) -> None:
         self.panel = {"title": title, "text": text}
         self.push()
@@ -163,7 +191,20 @@ class Hub:
 
     # --- asking you ---
 
-    async def _ask_user(self, question: str, **card):
+    async def ask_open(self, question: str, **card):
+        """A question the user can tap or type an answer to. Gives True, their words, or False."""
+        self.say_on_screen("jarvis", question)
+        answer = await self._ask_user(question, wait=1800, open=True, **card)
+        if isinstance(answer, list):
+            answer = ", ".join(str(a) for a in answer)[:500]
+        if answer:
+            said = "Looks good, save it." if answer is True else str(answer)
+            self.gate.saw(said)
+            self.said = [*self.said[-4:], said]
+            self.say_on_screen("you", said)
+        return answer
+
+    async def _ask_user(self, question: str, wait: float = 0, **card):
         future = asyncio.get_running_loop().create_future()
         self.pending = {"id": uuid.uuid4().hex, "question": question, "future": future, **card}
         previous, self.mode = self.mode, "listening" if self.spoken else self.mode
@@ -183,7 +224,7 @@ class Hub:
             loop = asyncio.get_running_loop()
             listener = loop.run_in_executor(None, by_voice)
         try:
-            return await asyncio.wait_for(future, config.CONFIRM_TIMEOUT)
+            return await asyncio.wait_for(future, wait or config.CONFIRM_TIMEOUT)
         except TimeoutError:
             return False
         finally:
@@ -217,7 +258,10 @@ class Hub:
             raise ValueError(f"No file called {name}")
         self.queued.append(name)
 
-    async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "") -> str:
+    async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "", coaching: bool = False) -> str:
+        if self.pending and self.pending.get("open") and not spoken and not file:
+            self.answer(self.pending["id"], shown or text)  # typing answers the question that's up
+            return ""
         if not spoken and self.voice and self.mode == "speaking":
             self.voice.cancel.set()  # typing something new cuts off the last answer
         async with self.lock:
@@ -230,7 +274,7 @@ class Hub:
             self.say_on_screen("you", shown or text)
             self.set_mode("thinking")
             try:
-                reply = await self.brain.ask(text, files.blocks(file) if file else [])
+                reply = await self.brain.ask((COACHING if coaching else "") + text, files.blocks(file) if file else [])
                 while self.queued and not self.stopping:
                     name = self.queued.pop(0)
                     reply = await self.brain.ask(f"Here is {name}. Carry on with what I asked.", files.blocks(name))
@@ -238,7 +282,7 @@ class Hub:
                 reply = str(e)
             finally:
                 self.queued.clear()
-                self.spoken = False
+                self.spoken, self.activity = False, ""
                 self.set_mode("idle")
             if self.stopping:
                 return ""
@@ -320,6 +364,25 @@ class Hub:
             (self.voice.muted.set if muted else self.voice.muted.clear)()
             self.voice_status = "muted" if muted else "on"
             self.push()
+
+    # --- the coach ---
+
+    async def build_plan(self, raw: dict) -> None:
+        """The plan builder's answers, handed to the coach."""
+        try:
+            answers = training.clean_answers(raw)
+        except (ValueError, TypeError, KeyError) as e:
+            self.say_on_screen("jarvis", str(e) if isinstance(e, ValueError) and "isoformat" not in str(e) else "Something in those answers didn't make sense. Try again.")
+            return
+        self.store.data["athlete"] = answers
+        self.store.save()
+        said = training.builder_text(answers)
+        await self.ask("Build my training plan. These are my answers from the plan builder:\n" + said, shown="Build my plan.\n" + said, coaching=True)
+
+    async def check_in(self, day: str, effort: int, pain: str) -> None:
+        training.save_checkin(self.store, day, effort, pain)
+        self.push()
+        await training.look(self)
 
     # --- keeping up to date ---
 
@@ -538,10 +601,27 @@ class Hub:
             self.store.save()
         await self._connecting(name, work())
 
-    async def refresh_messages(self) -> None:
-        for name in ("mail", "texts"):
-            if self.store.data[name]:
-                await self.connect_app(name)
+    async def refresh_messages(self, *names: str) -> None:
+        """Re-read texts and the Mail app quietly. The screen only changes if something did."""
+        for name in names or ("mail", "texts"):
+            if not self.store.data[name]:
+                continue
+            before = (self.inbox, self.texts)
+            try:
+                if name == "mail":
+                    self.inbox = await asyncio.to_thread(macapps.mail_list, 20)
+                else:
+                    self.texts = await asyncio.to_thread(macapps.texts, 30)
+                self.updated[name] = time.time()
+                was_broken = self.notes.pop(name, None)
+            except ValueError as e:  # written for the user
+                was_broken = self.notes.get(name) != str(e)
+                self.notes[name] = str(e)
+            except Exception as e:
+                print(f"[{name}] {type(e).__name__}")
+                continue
+            if was_broken or before != (self.inbox, self.texts):
+                self.push()
 
     async def refresh_training(self, force: bool = False) -> None:
         await self.refresh_garmin(force)
@@ -559,8 +639,13 @@ class Hub:
         self.store.save()
         self.push()
 
+    def _status(self, app: str, status: str) -> str:
+        """One failed look soon after a good one is a hiccup, not a lost connection."""
+        return "connected" if status in ("failed", "missing", "unread") and time.time() - self.updated.get(app, 0) < 5400 else status
+
     async def refresh_calendar(self) -> None:
-        self.calendar_status, events = await read_calendar(self.extra_servers)
+        status, events = await read_calendar(self.extra_servers, self.store.data["calendar"])
+        self.calendar_status = self._status("calendar", status)
         if events is not None:
             self.updated["calendar"] = time.time()
             self.store.data["calendar"] = events
@@ -568,11 +653,25 @@ class Hub:
         self.push()
 
     async def refresh_gmail(self) -> None:
-        self.gmail_status, found = await read_gmail(self.extra_servers)
+        status, found = await read_gmail(self.extra_servers)
+        self.gmail_status = self._status("mail", status)
         if found is not None:  # a hiccup keeps the last good copy
             self.gmail = found
             self.updated["mail"] = time.time()
         self.push()
+
+    def show_calendar(self, name: str, on: bool) -> None:
+        """Which calendars the Calendar tab shows. Only changes the view."""
+        off = [n for n in self.store.data["calendar_off"] if n != name]
+        self.store.data["calendar_off"] = off if on else [*off, name[:80]]
+        self.store.save()
+        self.push()
+
+    def set_pace(self, minutes: int) -> None:
+        if minutes in config.PACES:
+            self.store.data["pace"] = minutes
+            self.store.save()
+            self.push()
 
     # --- updating Jarvis itself ---
 
@@ -630,10 +729,25 @@ class Hub:
         await self.refresh_training(force=True)
 
     async def keep_fresh(self) -> None:
-        while True:
-            await asyncio.gather(self.refresh_canvas(), self.refresh_calendar(), self.refresh_training(), self.refresh_messages(),
-                                 self.refresh_gmail(), self.check_updates())
-            await asyncio.sleep(config.REFRESH_SECONDS)
+        """Each source on its own clock, so a slow one never holds up the others."""
+        async def every(minutes, work):
+            while True:
+                try:
+                    await work()
+                except Exception as e:  # one bad read doesn't stop the next
+                    print(f"[refresh] {type(e).__name__}")
+                started = time.monotonic()
+                # Looks again every so often, so a new pace or the end of the night counts straight away.
+                while time.monotonic() - started < 60 * (max(minutes(), 60) if datetime.now().hour in config.QUIET else minutes()):
+                    await asyncio.sleep(20)
+
+        async def train():
+            await self.refresh_training()
+            self.start(training.look(self))
+        pace = lambda: self.store.data["pace"]
+        await asyncio.gather(every(lambda: config.TEXTS, lambda: self.refresh_messages("texts")), every(pace, lambda: self.refresh_messages("mail")), every(lambda: config.CANVAS, self.refresh_canvas),
+                             every(lambda: config.TRAINING, train), every(pace, self.refresh_gmail), every(lambda: 60, self.refresh_calendar),
+                             every(lambda: 60, self.check_updates))
 
     # --- the speaking voice ---
 

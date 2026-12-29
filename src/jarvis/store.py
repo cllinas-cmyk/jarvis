@@ -10,6 +10,7 @@ KINDS = ("assignment", "exam", "shift", "workout", "event")
 EXAM = re.compile(r"\b(exam|midterm|final|quiz|test)\b", re.I)
 EMPTY = {"items": [], "canvas": [], "canvas_done": [], "canvas_url": "", "calendar": [],
          "memory": [], "training_profile": "", "garmin": None, "whoop": None, "program": None, "strava": None, "strava_site": None, "checkins": [], "reviewed": "",
+         "athlete": None, "suggestion": None, "turned_down": [], "coach_seen": {}, "hidden": [], "pace": 15, "calendar_off": ["Training"],
          "sites": [], "canvas_site": "", "syllabi": {}, "syllabi_seen": [], "mail": False, "texts": False, "setup_hidden": False}
 
 

@@ -10,7 +10,10 @@ CONVERSATION_TIMEOUT = 600    # seconds of quiet before Jarvis starts a fresh co
 CONFIRM_TIMEOUT = 300         # an unanswered yes/no counts as no
 CANVAS_ADDRESS = "https://udel.instructure.com"
 UPDATES = "cllinas-cmyk/jarvis"  # the GitHub page new versions come from
-REFRESH_SECONDS = 3600        # how often WHOOP, Garmin, Canvas, the calendar and messages are re-read
+# How often each thing is re-read, in minutes. Gmail goes through Claude, so its pace is a choice on screen.
+PACES = (15, 30, 60)
+TEXTS, CANVAS, TRAINING = 1, 15, 15
+QUIET = range(0, 6)           # overnight hours, when everything slows to once an hour
 STRAVA_SECONDS = 6 * 3600     # how often Strava's website is looked at, if you turned that on
 
 

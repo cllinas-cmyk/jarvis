@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from . import coach
 from .store import is_day, parse, same
 
+BEFORE = 28  # days kept from before this month's page, so the week view can look back
 AHEAD = 84  # days shown past the start of this month's page, or through race month if that's later
 
 
@@ -26,7 +27,9 @@ def _split(miles: float, days: int) -> list[float]:
 
 
 def _long_day(data: dict, today: date) -> int:
-    """The weekday they usually run long. Sunday if there's nothing to go on."""
+    """The weekday they picked or usually run long. Sunday if there's nothing to go on."""
+    if data.get("athlete"):
+        return data["athlete"]["long_day"]
     best: dict[date, tuple] = {}
     for r in coach.runs(data):
         day = date.fromisoformat(r["date"])
@@ -68,15 +71,28 @@ def draft(data: dict, today: date, paces: dict | None) -> dict[str, dict]:
         runs = 2 if week["miles"] < 15 else 3 if week["miles"] < 28 else 4 if week["miles"] < 42 else 5
         while runs < 5 and others / runs > max(long, 3):
             runs += 1
-        far = [days[(long_day - n) % 7] for n in (5, 3, 4, 2, 1)]
+        free = (data.get("athlete") or {}).get("days") or range(7)
+        far = [days[(long_day - n) % 7] for n in (5, 3, 4, 2, 1, 6) if (long_day - n) % 7 in free]
+        runs = min(runs, len(far))
         for day in days:
             put(day, "Rest", "A day off is part of the plan. A walk or stretching is fine.")
-        if runs < 4:
-            put(far[3], "Strength, 20 to 30 min", "Squats, lunges, calf raises, bridges and planks. Stop before you're worn out.")
-        for day, miles in zip(far, _split(others, runs)):
+        if runs < 4:  # on a day with no run
+            put(next(days[(long_day - n) % 7] for n in (2, 4, 6, 1, 3, 5) if days[(long_day - n) % 7] not in far[:runs]), "Strength, 20 to 30 min", "Squats, lunges, calf raises, bridges and planks. Stop before you're worn out.")
+        for day, miles in zip(far, _split(others, runs) if runs else []):
             put(day, f"Easy run {miles:g} mi", easy, miles)
         put(days[long_day], f"Long run {long:g} mi", easy + (" Practice eating and drinking like race day." if long >= 10 else ""), long)
     return out
+
+
+def _grade(plan: list[dict], planned: float, ran: float, day: str, today: date) -> str:
+    """Green, yellow or red, for how a day went against the plan."""
+    if not plan or day > today.isoformat():
+        return ""
+    if all(e.get("done") for e in plan) or planned and ran >= planned * 0.7:
+        return "over" if planned and ran > planned * 1.3 + 0.5 else "good"
+    if ran or any(e.get("done") for e in plan):
+        return "short"
+    return "missed" if day < today.isoformat() else ""
 
 
 def days(store, today: date, report: dict) -> list[dict]:
@@ -85,7 +101,7 @@ def days(store, today: date, report: dict) -> list[dict]:
     if data["program"]:
         race = date.fromisoformat(data["program"]["race_date"])
         last = max(last, min(race + timedelta(days=37), first + timedelta(days=300)))
-    pages = {(first + timedelta(days=n)).isoformat(): {"events": [], "did": []} for n in range((last - first).days + 1)}
+    pages = {(first + timedelta(days=n)).isoformat(): {"events": [], "did": []} for n in range(-BEFORE, (last - first).days + 1)}
 
     def put(day: str, kind: str, thing: dict) -> None:
         if day in pages:
@@ -112,5 +128,11 @@ def days(store, today: date, report: dict) -> list[dict]:
     for d in band.get("days", []):
         if d["date"] in pages:
             pages[d["date"]]["recovery"] = d["recovery"]
+    race = (data["program"] or {}).get("race_date")
+    ran = coach.runs_by_day(data)
+    for day, p in pages.items():
+        plan = [e for e in p["events"] if e["kind"] == "workout" and e["title"] != "Rest"]
+        p["planned"], p["ran"] = round(sum(e.get("miles") or 0 for e in plan), 1), round(ran.get(day, 0), 1)
+        p["grade"] = _grade(plan, p["planned"], p["ran"], day, today) if day != race else ""
     order = lambda e: (not is_day(e["start"]), e["start"])
     return [{"date": day, **p, "events": sorted(p["events"], key=order)} for day, p in pages.items()]

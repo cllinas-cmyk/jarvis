@@ -7,7 +7,7 @@ import uuid
 
 from claude_agent_sdk import create_sdk_mcp_server, tool
 
-from . import coach, files, macapps, month, surf
+from . import coach, files, macapps, month, surf, training
 from .browser import RISKY, host_of, on_site
 from .gate import details, spoken_time
 from .store import KINDS, clean_item, same
@@ -135,7 +135,8 @@ def make_tools(hub) -> list:
     async def coach_report(args):
         await hub.refresh_training()
         data = store.data
-        return reply({"report": store.dashboard()["coach"], "program": data["program"], "profile": data["training_profile"],
+        return reply({"report": store.dashboard()["coach"], "program": data["program"], "profile": data["training_profile"], "plan_builder_answers": data["athlete"],
+                      "your_last_note": data["suggestion"],
                       "draft_on_calendar": [{k: d[k] for k in ("start", "title")} for day, d in sorted(month.draft(data, datetime.now().date(), None).items())][:14],
                       "upcoming": [i for i in store.dashboard()["workouts"] if not i["done"]],
                       "recent_runs": [coach.brief(r) for r in coach.runs(data)[-25:]], "how_runs_felt": data["checkins"][-12:],
@@ -158,16 +159,20 @@ def make_tools(hub) -> list:
                   "description": "How hard it felt, from 1 to 10"}, miles={"type": "number", "description": "If they told you"},
                   pain={"type": "string", "description": "Where and what kind. Leave out if none."}, notes={"type": "string"}))
     async def save_checkin(args):
-        day, effort = date.fromisoformat(args["date"]), int(args["effort"])
-        if day > date.today() or not 1 <= effort <= 10:
-            raise ValueError("the date can't be in the future, and effort is from 1 to 10")
-        entry = {"date": day.isoformat(), "effort": effort, "miles": round(float(args.get("miles") or 0), 1),
-                 "pain": str(args.get("pain") or "")[:200], "notes": str(args.get("notes") or "")[:400]}
-        store.data["checkins"] = sorted([c for c in store.data["checkins"] if c["date"] != entry["date"]] + [entry],
-                                        key=lambda c: c["date"])[-400:]
-        store.save()
+        entry = training.save_checkin(store, args["date"], args["effort"], args.get("pain"), args.get("notes"), args.get("miles"))
         hub.push()
         return reply({"saved": entry, "warnings now": coach.report(store.data, date.today())["flags"]})
+
+    @tool("ask_athlete", "Ask the runner one short question on screen, with answers to tap. They can also type their own. Use it "
+          "whenever you need something from them about training, one question at a time. Not when they're talking out loud: then just ask.",
+          _object(["question", "choices"], question={"type": "string"}, choices={"type": "array", "items": {"type": "string"},
+                  "description": "2 to 6 short answers"}, several={"type": "boolean", "description": "True if they can pick more than one"}))
+    async def ask_athlete(args):
+        if hub.spoken:
+            raise ValueError("They're talking to you out loud. Ask in your reply instead.")
+        choices = [str(c)[:80] for c in args["choices"]][:8]
+        said = await hub.ask_open(str(args["question"])[:400], choices=choices, several=bool(args.get("several")))
+        return reply({"answer": said} if said else "They didn't answer. Stop here and tell them you can pick this up any time.")
 
     @tool("save_program", "Save the whole build-up to a race, one entry per week from this or next Monday through race "
           "week. It's checked for safe progression and rejected with reasons if it isn't. The user approves it.",
@@ -191,14 +196,16 @@ def make_tools(hub) -> list:
                   "focus": str(w["focus"])[:80]} for w in args["weeks"]]
         if problems := coach.check_program(args["race_date"], weeks, usual, today):
             raise ValueError("Fix these and call this again: " + "; ".join(problems))
-        lines = "\n".join(f"{w['week_of']}: {w['miles']:g} miles, long run {w['long_run']:g}. {w['focus']}" for w in weeks)
-        if not await hub.confirm(f"Save this {len(weeks)} week plan for {args['race']}?", lines):
-            return reply("The user said no. Nothing was saved.")
-        store.data["program"] = {"race": args["race"], "race_date": args["race_date"], "goal": args["goal"], "weeks": weeks,
-                                 "goal_minutes": goal_minutes, "race_miles": float(args.get("race_miles") or coach.MARATHON)}
+        program = {"race": args["race"], "race_date": args["race_date"], "goal": args["goal"], "weeks": weeks,
+                   "goal_minutes": goal_minutes, "race_miles": float(args.get("race_miles") or coach.MARATHON)}
+        said = await hub.ask_open(f"Here's your {len(weeks)} week plan for {args['race']}. Does it look right?", plan=program)
+        if said is not True:
+            return reply("Not saved. " + (f"They said: {said}" if said else "They want something changed. Ask what, with ask_athlete."))
+        store.data["program"] = program
+        store.data["suggestion"] = None
         store.save()
         hub.push()
-        return reply("Saved. Now offer to propose the first week or two of daily workouts.")
+        return reply("Saved. Now propose_items for the daily workouts of the first two weeks.")
 
     @tool("adjust_workouts", "Change or remove planned workouts, with the reason. The user approves all changes at once. "
           "Then follow the returned calendar steps exactly.",
@@ -206,30 +213,14 @@ def make_tools(hub) -> list:
               ["id"], id={"type": "string"}, remove={"type": "boolean"}, title={"type": "string"}, start={"type": "string"},
               end={"type": "string"}, miles={"type": "number"}, notes={"type": "string"})}))
     async def adjust_workouts(args):
-        pairs = []
-        for change in args["changes"]:
-            old = store.find(change["id"])
-            if old["kind"] != "workout":
-                raise ValueError(f"{old['title']} isn't a workout")
-            pairs.append((old, None if change.get("remove") else clean_item(old | {
-                k: v for k, v in change.items() if k not in ("id", "remove")})))
+        pairs = training.prepare(store, args["changes"])
         if not pairs:
             raise ValueError("no changes given")
         say = lambda i: f"{i['title']}, {spoken_time(i['start'])}" + (f". {i['notes']}" if i["notes"] else "")
         lines = "\n\n".join(f"Now: {say(old)}\n{'Change to: ' + say(new) if new else 'Remove it'}" for old, new in pairs)
         if not await hub.confirm(f"Make {len(pairs)} training change{'s' if len(pairs) > 1 else ''}? {args['reason']}", lines):
             return reply("The user said no. Nothing changed.")
-        delete, create = [], []
-        for old, new in pairs:
-            events = [e["id"] for e in store.data["calendar"] if same(e, old)]
-            delete += events
-            store.remove(old["id"])
-            if new:
-                added = store.add([new])
-                create += added if events else []
-        hub.gate.deletable |= set(delete)
-        hub.gate.approve_events(create)
-        hub.push()
+        delete, create = training.apply(hub, pairs)
         return reply({"saved": True, "calendar": {"delete_event ids": delete, "then create_event for": create}})
 
     # --- websites you've signed in to ---
@@ -407,7 +398,7 @@ def make_tools(hub) -> list:
         store.save()
         return reply(f"{waiting[0]} will arrive in the next message. {len(waiting) - 1} more after it. End your turn now with a very short reply.")
 
-    return [get_dashboard, propose_items, set_done, remove_item, remember, forget, save_training_profile, show, list_files,
+    return [ask_athlete, get_dashboard, propose_items, set_done, remove_item, remember, forget, save_training_profile, show, list_files,
             read_file, coach_report, past_runs, save_checkin, save_program, adjust_workouts, list_sites, open_site, click_on_site,
             find_videos, open_for_user, web_open, web_click, web_type, web_look, list_email,
             read_email, send_email, find_contact, list_texts, send_text, next_syllabus]

@@ -41,11 +41,26 @@ table { border-collapse:collapse; width:100% } th, td { text-align:left; padding
 #month button { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left; min-width:0; background:var(--card); border:0 solid var(--line); border-width:0 1px 1px 0; border-radius:0; padding:7px 7px 5px; min-height:112px; height:100%; align-self:stretch; font-weight:400 } #month button[aria-pressed=true] { background:#10293a; box-shadow:inset 0 0 0 1.5px var(--arc) }
 #month .out { background:transparent } #month .out > * { opacity:.42 } #month b { align-self:flex-start; font-size:13.5px; font-weight:500; min-width:24px; line-height:24px; text-align:center; margin-bottom:3px } #month .today b { background:var(--arc); color:#04202b; border-radius:12px; font-weight:700 }
 .chip { display:block; font-size:12px; line-height:1.35; padding:1px 5px; margin-bottom:3px; border-left:3px solid var(--arc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .chip.exam { border-color:var(--hot) } .chip.assignment { border-color:var(--bad) } .chip.shift { border-color:#b79cf5 } .chip.workout, .chip.did { border-color:var(--good) } .chip.workout { background:#7fe0a71c } .chip.draft { border-left-style:dashed } .chip.rest { background:none; color:var(--dim) } .chip.done { text-decoration:line-through; color:var(--dim) } .more { font-size:11.5px; color:var(--dim); padding-left:8px }
-#cal-key { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px } #cal-key .chip { margin:0; background:none }
+#cal-key { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px } #cal-key .off { color:var(--dim); text-decoration:line-through; border-style:dashed }
 #dock { position:fixed; left:0; right:0; bottom:0; z-index:6; background:linear-gradient(#070d1400,#070d14 26%); padding:26px 24px 16px } #dock > div { max-width:760px; margin:auto }
 #dock form { display:flex; gap:8px; align-items:center } #dock form input { flex:1; padding:12px 14px } #dock form button { padding:11px 16px }
 #mini { width:40px; height:40px; padding:0 !important; border-radius:50%; flex:none; border-color:var(--arc); background:radial-gradient(circle,#5fd4f4 0 22%,#5fd4f433 24% 100%) } #mini.listening { background:radial-gradient(circle,#7fe0a7 0 38%,#7fe0a733 40% 100%) } #mini.thinking { opacity:.6 } #mini.speaking { background:radial-gradient(circle,#5fd4f4 0 44%,#5fd4f433 46% 100%) }
-#said { color:var(--dim); font-size:14px; margin-bottom:9px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; background:var(--bg); border-radius:8px }
+#said { display:flex; gap:12px; align-items:flex-start; margin-bottom:9px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 12px } #said p { flex:1; min-width:0; font-size:14.5px; max-height:34vh; overflow-y:auto; white-space:pre-wrap } #said.short p { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#training { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:26px; align-items:start } #training[hidden] { display:none }
+#coach-chat { position:sticky; top:80px; height:calc(100vh - 100px); display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0 } #coach-chat h2 { font-size:16px; color:var(--text); margin-bottom:0 }
+#chat { flex:1; min-height:80px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px 2px } #chat p { flex:none; max-width:90%; padding:9px 12px; border-radius:12px; background:#132433; white-space:pre-wrap; overflow-wrap:anywhere; border-bottom-left-radius:3px } #chat .you { align-self:flex-end; background:#1d4a5e; border-radius:12px; border-bottom-right-radius:3px } #chat .busy { color:var(--dim) }
+#coach-slot form { display:flex; gap:8px; align-items:center } #coach-slot form input { flex:1; min-width:0 } #coach-slot form button { padding:9px 12px } #coach-slot .card { margin:0 0 10px; padding:14px; max-height:52vh; overflow-y:auto } #coach-quick { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+body.coaching { padding-bottom:20px } body.coaching #dock { display:none }
+.card.wide { max-width:none; margin:0 0 18px } .card .top { display:flex; gap:10px; align-items:flex-start } .card .top > :first-child { flex:1; min-width:0 } .hide { border:0; color:var(--dim); padding:0 6px; font-size:20px; line-height:1 } .notice { position:relative; padding-right:38px !important } .notice .hide { position:absolute; right:6px; top:9px; margin:0; font-size:20px }
+.swap { padding:8px 0; border-top:1px solid var(--line) } .swap s { color:var(--dim) }
+.taps { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 } .taps button { background:#0a1620 } .taps button[aria-pressed=true] { background:#10394c; border-color:var(--arc) }
+#week-top { display:flex; align-items:center; gap:8px } #week-top h2 { border:0; padding:0; margin:0; font-size:19px; color:var(--text) } #week-sum { margin-right:auto; color:var(--dim); padding-left:6px } #week-top button { padding:5px 12px }
+#week-bar { height:5px; background:var(--line); border-radius:3px; margin:10px 0 12px } #week-bar i { display:block; height:100%; background:var(--good); border-radius:3px; max-width:100% }
+#week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px } #week button { display:flex; flex-direction:column; justify-content:flex-start; text-align:left; background:var(--card); border-radius:10px; padding:9px 10px 10px; min-height:128px; border-top:4px solid var(--line); min-width:0; font-size:13px; line-height:1.35 } #week button[aria-pressed=true] { box-shadow:0 0 0 1.5px var(--arc) }
+#week .g-good { border-top-color:var(--good) } #week .g-short, #week .g-over { border-top-color:#e8cf5a } #week .g-missed { border-top-color:var(--bad) } #week small { color:var(--dim); margin-bottom:6px } #week .today small { color:var(--arc); font-weight:600 } #week strong { font-weight:600; overflow-wrap:anywhere } #week em { font-style:normal; color:var(--dim); margin-top:auto; padding-top:6px }
+#week-key { display:flex; gap:16px; margin:9px 0 22px } .mid { color:#e8cf5a } #week-key span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:2px; background:currentColor; margin-right:6px }
+#builder h3 { font-size:20px; font-weight:600; margin:6px 0 4px } #builder .steps { height:4px; background:var(--line); border-radius:2px; margin-bottom:14px } #builder .steps i { display:block; height:100%; background:var(--arc); border-radius:2px } #builder .line-in { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:12px 0 } #builder label { font-size:13px; color:var(--dim) } #builder label input { margin-top:5px }
+#load svg { width:100%; height:auto; display:block } #load .key { display:flex; gap:18px; margin-top:6px }
 #dock .card { max-width:none; margin:0 0 12px; box-shadow:0 10px 40px #000a }
 .tool { font-size:12.5px; padding:4px 10px } .row .tools { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap }
 section + section { margin-top:28px }
@@ -94,6 +109,8 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
 #offline { background:var(--bad); color:#2b0500; text-align:center; padding:8px }
 @media (max-width:1100px) { #home .cols { grid-template-columns:1fr 1fr } #center { grid-column:1/-1; order:-1 } header { flex-wrap:wrap } nav { order:3; width:100%; margin:0 } #mute { margin-left:auto } }
 @media (max-width:760px) { #tiles { grid-template-columns:1fr 1fr } #month button { min-height:58px; padding:4px 2px; flex-flow:row wrap; align-content:flex-start; justify-content:center; gap:3px 0 } #month b { flex:0 0 100%; min-width:0; margin:0 } #month .today b { flex:0 0 24px; margin:0 10px } #month .chip { display:inline-block; width:7px; height:7px; padding:0; margin:0 1px; border:0; border-radius:50%; background:var(--arc); color:transparent } #month .chip.exam { background:var(--hot) } #month .chip.assignment { background:var(--bad) } #month .chip.shift { background:#b79cf5 } #month .chip.workout, #month .chip.did { background:var(--good) } #month .chip.rest, .more { display:none } #cal-names span { padding:0 0 4px; text-align:center; font-size:12px } }
+@media (max-width:1080px) { #training { grid-template-columns:minmax(0,1fr) } #coach-chat { position:static; height:440px } }
+@media (max-width:680px) { #week { grid-template-columns:1fr } #week button { min-height:0 } #week-sum { display:none } }
 @media (max-width:1000px) { #cal { grid-template-columns:minmax(0,1fr) } }
 @media (max-width:680px) { #home .cols { grid-template-columns:minmax(0,1fr) } main { padding:14px 16px } header { padding:10px 16px } #dock { padding:22px 12px 12px } .connect summary b { width:112px } }
 </style>
@@ -125,12 +142,19 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
     </div>
   </div>
   <div id="training" class="view" hidden>
-    <div id="sub" role="group" aria-label="Training pages"><button data-page="today">Today</button><button data-page="program">My program</button><button data-page="whoop">WHOOP</button><button data-page="runs">Runs</button><button data-page="fitness">Fitness</button></div>
-    <div class="page" data-page="today"><section id="recovery"></section><div class="cols"><section><h2>Today's training</h2><div id="today-plan"></div></section><section><h2>From your coach</h2><div id="advice"></div></section></div></div>
-    <div class="page" data-page="program"><section><h2 id="plan-title">Your plan</h2><div id="plan"></div></section><div class="cols"><section><h2>Coming up</h2><div id="workouts"></div></section><section><h2>Week by week</h2><div id="plan-weeks"></div></section></div></div>
+   <div id="training-main">
+    <div id="sub" role="group" aria-label="Training pages"><button data-page="today">This week</button><button data-page="program">My program</button><button data-page="whoop">WHOOP</button><button data-page="runs">Runs</button><button data-page="fitness">Fitness</button></div>
+    <div class="page" data-page="today"><div id="coach-cards"></div><div id="checkin" class="card wide" hidden></div>
+      <div id="week-top"><h2 id="week-title" aria-live="polite"></h2><span id="week-sum" class="small"></span><button id="week-now">This week</button><button id="week-back" aria-label="Previous week">‹</button><button id="week-next" aria-label="Next week">›</button></div>
+      <div id="week-bar" aria-hidden="true"><i></i></div><div id="week"></div>
+      <div id="week-key" class="small dim"><span class="good">On plan</span><span class="mid">Cut short or too much</span><span class="bad">Missed</span></div>
+      <section id="workout"></section><section id="recovery"></section></div>
+    <div class="page" data-page="program"><div id="builder" class="card wide" hidden></div><div id="program-view"><section><h2 id="plan-title">Your plan</h2><div id="plan"></div></section><section><h2>Week by week</h2><div id="plan-weeks"></div></section></div></div>
     <div class="page" data-page="whoop"><section id="whoop-now"></section><div class="cols"><div><section><h2>Recovery, last two weeks</h2><div id="recovery-days"></div></section><section><h2>Hours slept</h2><div id="sleep-days"></div></section></div><section><h2>Activities</h2><div id="activities"></div></section></div></div>
     <div class="page" data-page="runs"><section id="run-stats"></section><div class="cols"><section><h2>Miles a week</h2><div id="miles"></div></section><section><h2>Recent runs</h2><div id="runs"></div></section></div></div>
-    <div class="page" data-page="fitness"><div class="cols"><section><h2>Where you are now</h2><div id="fitness"></div></section><section><h2>Your bests</h2><div id="bests"></div></section></div></div>
+    <div class="page" data-page="fitness"><div class="cols"><section><h2>Where you are now</h2><div id="fitness"></div></section><section><h2>Your bests</h2><div id="bests"></div></section></div><section style="margin-top:28px"><h2>Fitness, fatigue and form</h2><div id="load"></div></section></div>
+   </div>
+   <aside id="coach-chat" aria-label="Your coach"><h2>Coach <span id="coach-state" class="small dim"></span></h2><div id="chat" aria-live="polite"></div><div id="coach-slot"></div><div id="coach-quick"></div></aside>
   </div>
   <div id="school" class="view cols" hidden>
     <div><section><h2>Exams</h2><div id="all-exams"></div></section></div>
@@ -140,7 +164,7 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
   <div id="calendar" class="view" hidden><div id="cal">
     <div><div id="cal-top"><h2 id="cal-title" aria-live="polite"></h2><button id="cal-today">Today</button><button id="cal-back" aria-label="Previous month">‹</button><button id="cal-next" aria-label="Next month">›</button></div>
       <div id="cal-names" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="month"></div>
-      <div id="cal-key" class="small"><span class="chip">Calendar</span><span class="chip workout">Training</span><span class="chip workout draft">Training draft</span><span class="chip shift">Work</span><span class="chip exam">Exam</span><span class="chip assignment">Due</span></div></div>
+      <div id="cal-key" role="group" aria-label="What the calendar shows"></div></div>
     <div id="cal-day"></div>
   </div></div>
   <div id="messages" class="view cols" hidden><div><section><h2>Texts</h2><div id="texts"></div></section></div><div><section><h2>Email</h2><div id="mail"></div></section></div></div>
@@ -198,17 +222,21 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
   <p class="small">Optional: an ElevenLabs key adds their voices. Their British one needs a paid plan.</p>
   <form id="speech-form"><input id="speech-key" type="password" placeholder="ElevenLabs API key" aria-label="ElevenLabs API key" autocomplete="off"><div><button>Use ElevenLabs</button></div></form>
   <div id="speech-on" class="actions" hidden><button id="speech-off">Remove my ElevenLabs key</button></div>
+  <h2 style="margin-top:28px">How often I check</h2>
+  <label class="small" for="pace">Email</label><select id="pace" style="max-width:260px;display:block;margin:6px 0"><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option></select>
+  <p class="small dim" style="max-width:66ch">Each Gmail check uses a little of your Claude plan's limit, so slow it down if you run into it. Google Calendar is checked every hour. Texts are checked every minute, and Canvas, WHOOP and Garmin about every 15 minutes, without using any of your limit. Overnight, everything slows to once an hour.</p>
   </div>
 </main>
-<div id="dock"><div>
+<div id="dock"><div id="dock-in">
   <div id="pending" class="card" hidden></div>
-  <p id="said"></p>
+  <div id="said" hidden><p></p><button class="tool"></button></div>
   <form id="ask"><button type="button" id="mini" aria-label="Talk to Jarvis"></button><input id="text" placeholder="Ask me anything, or say Hey Jarvis" aria-label="Message to Jarvis" autocomplete="off"><button class="main">Send</button><button type="button" id="stop" hidden>Stop</button></form>
 </div></div>
 <dialog id="panel"><h2 id="panel-title"></h2><div id="panel-body"></div><div class="actions"><button id="panel-close">Close</button></div></dialog>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let weekAt = 0, picked = '', saidOpen = false, saidText = null, checkinFor = '', B = null, chatShown = '';
 let S = null, ws = null, day = 0, tab = 'home', calDay = '', calMonth = 0, page = 'today', shownPending = null, shownLog = '';
 
 // --- dates: "2027-02-03" or "2027-02-03T14:00", already in this Mac's time zone
@@ -229,17 +257,96 @@ function connect() {
   ws.onmessage = e => { S = JSON.parse(e.data); render(); };
   ws.onclose = () => { $('offline').hidden = false; setTimeout(connect, 1500); };
 }
-const ask = text => send({type:'ask', text});
+const ask = text => send({type:'ask', text, coach: tab === 'training'});
 const button = (label, text) => el('button', {className:'tool', textContent:label, disabled: S.mode !== 'idle', onclick: () => ask(text)});
 const none = text => el('p', {className:'dim', textContent:text});
-const go = name => { tab = name; for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
+const go = name => { tab = name; place(); if (name === 'messages') send({type:'look_mail'}); for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); };
+// In Training the message box and any question sit inside the coach chat. Everywhere else they're at the bottom.
+const place = () => { const inside = tab === 'training' && innerWidth > 1080, home = inside ? $('coach-slot') : $('dock-in');
+  document.body.classList.toggle('coaching', inside);
+  if ($('ask').parentElement !== home) { const typing = document.activeElement === $('text'); home.prepend($('pending')); home.append($('ask')); if (typing) $('text').focus(); }
+  $('text').placeholder = tab === 'training' ? 'Message your coach' : 'Ask me anything, or say Hey Jarvis'; };
+addEventListener('resize', place);
+const hideButton = (label, onclick) => el('button', {className:'hide', textContent:'×', title:'Hide', ariaLabel:label, onclick});
 const showPage = name => { page = name; for (const v of document.querySelectorAll('.page')) v.hidden = v.dataset.page !== name;
   for (const b of document.querySelectorAll('#sub button')) b.setAttribute('aria-pressed', String(b.dataset.page === name)); };
 const stat = (value, label) => value == null || value === '' ? [] : [el('div', {}, el('b', {textContent:value}), el('span', {textContent:label}))];
 const bars = (weeks, name) => { const top = Math.max(1, ...weeks.map(w => w.miles)); const b = el('div', {className:'weeks', role:'img'}, ...weeks.map(w => el('div', {style:`height:${w.miles / top * 100}%`, title:`Week of ${w.week_of}: ${w.miles} miles`})));
   b.setAttribute('aria-label', name + ': ' + weeks.map(w => w.miles).join(', ')); return b; };
 const send = m => ws.readyState === 1 && ws.send(JSON.stringify(m));
+
+const weekTable = (weeks, now) => el('table', {}, el('tr', {}, ...['Week of', 'Miles', 'Long run', 'Focus'].map(x => el('th', {textContent:x}))),
+  ...weeks.map(w => el('tr', {className: w.week_of === now ? 'now' : ''}, ...[D(w.week_of).toLocaleDateString([], {month:'short', day:'numeric'}), w.miles, w.long_run, w.focus].map(x => el('td', {textContent:x})))));
+
+// --- the plan builder: one question at a time, nothing sent until the end
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const RACES = [['Marathon', 26.2], ['Half marathon', 13.1], ['10K', 6.2], ['5K', 3.1]];
+function openBuilder() {
+  const old = S.athlete || {}, k = S.dashboard.coach, runs = k.history;
+  B = {step:0, race:'', date:'', miles:26.2, goal:'Finish feeling strong', time:'', days:[1, 3, 5, 6], long_day:6, injury:'', push:'Balanced', gym:'Sometimes', notes:'', ...old,
+    weekly: k.has_data ? k.usual_weekly_miles : old.weekly ?? '', longest: runs ? +runs.longest_last_12_weeks.toFixed(1) : old.longest ?? ''};
+  go('training'); showPage('program'); drawBuilder();
+}
+function drawBuilder() {
+  const box = $('builder'); box.hidden = !B; $('program-view').hidden = !!B; if (!B) return;
+  const tap = (key, options, after) => el('div', {className:'taps'}, ...options.map(o => { const [label, value] = Array.isArray(o) ? o : [o, o]; return el('button', {textContent:label, ariaPressed:String(B[key] === value), onclick: () => { B[key] = value; after && after(value); drawBuilder(); }}); }));
+  const field = (key, label, props) => el('label', {}, label, el('input', {value:B[key], oninput: e => { B[key] = e.target.value; next.disabled = !ready(); }, ...props}));
+  const tomorrow = D(S.dashboard.week[1].date), known = S.dashboard.coach.has_data;
+  const steps = [
+    ['What are you training for?', 'Pick a distance, then tell me when it is.', () => B.date >= iso(tomorrow), () => [tap('miles', RACES), el('div', {className:'line-in'}, field('date', 'Race day', {type:'date', min:iso(tomorrow)}), field('race', 'Race name (optional)', {placeholder:'Like Delaware Marathon'}))]],
+    ["What would make it a good day?", 'Be honest. We can change this later.', () => B.goal !== 'Hit a time' || /^\d{1,2}:\d{2}$/.test(B.time.replace(/:00$/, m => B.time.split(':').length > 2 ? '' : m)), () => [tap('goal', ['Finish feeling strong', 'Beat my best time', 'Hit a time', 'Qualify for Boston']), ...(B.goal === 'Hit a time' ? [el('div', {className:'line-in'}, field('time', 'Goal time, hours and minutes', {placeholder:'4:30'}))] : [])]],
+    ['Which days can you run?', 'Tap every day that works around class and shifts.', () => B.days.length > 1, () => [el('div', {className:'taps'}, ...DAYS.map((d, n) => el('button', {textContent:d, ariaPressed:String(B.days.includes(n)), onclick: () => { B.days = B.days.includes(n) ? B.days.filter(x => x !== n) : [...B.days, n].sort(); if (!B.days.includes(B.long_day)) B.long_day = B.days[B.days.length - 1] ?? 6; drawBuilder(); }}))), el('p', {textContent:'Which one is best for your long run?'}), tap('long_day', B.days.map(n => [DAYS[n], n]))]],
+    ['Where are you right now?', known ? 'I filled this in from your watch. Fix it if it looks off.' : 'A good guess is fine.', () => B.weekly !== '' && B.longest !== '', () => [el('div', {className:'line-in'}, field('weekly', 'Miles in a normal week lately', {type:'number', min:0, max:150}), field('longest', 'Longest run lately, in miles', {type:'number', min:0, max:60}))]],
+    ['Anything hurting?', 'Now, or an old injury that comes back.', () => true, () => [el('div', {className:'taps'}, ...['Nothing', 'Shins', 'Knee', 'Foot or ankle', 'Hip', 'Achilles or calf'].map(x => el('button', {textContent:x, ariaPressed:String(x === 'Nothing' ? !B.injury : B.injury.includes(x)), onclick: () => { B.injury = x === 'Nothing' ? '' : B.injury.includes(x) ? B.injury.replace(x, '').replace(/^[, ]+|[, ]+$/g, '').replace(/, ,/g, ',') : [B.injury, x].filter(Boolean).join(', '); drawBuilder(); }}))), el('div', {className:'line-in'}, field('injury', 'Tell me more', {placeholder:'Like sore left shin after long runs'}))]],
+    ['How do you want to be coached?', '', () => true, () => [el('p', {textContent:'How hard should I push you?'}), tap('push', ['Go easy on me', 'Balanced', 'Push me']), el('p', {textContent:'Do you lift or do strength work?'}), tap('gym', ['Yes, regularly', 'Sometimes', 'No']), el('div', {className:'line-in'}, field('notes', 'Anything else your coach should know?', {placeholder:'Hate the treadmill, finals in May, love trails'}))]]];
+  const [title, hint, ready, body] = steps[B.step], last = B.step === steps.length - 1;
+  const next = el('button', {className:'main', textContent: last ? 'Build my plan' : 'Next', disabled: !ready() || last && S.mode !== 'idle', onclick: () => { if (!last) { B.step++; return drawBuilder(); }
+    const {step, ...answers} = B; answers.race = B.race || 'my ' + RACES.find(x => x[1] === B.miles)[0].toLowerCase(); send({type:'plan', answers}); B = null; drawBuilder(); }});
+  box.replaceChildren(el('div', {className:'steps'}, el('i', {style:`width:${(B.step + 1) / steps.length * 100}%`})), el('div', {className:'top'}, el('div', {}, el('span', {className:'small dim', textContent:`Question ${B.step + 1} of ${steps.length}`}), el('h3', {textContent:title}), el('p', {className:'dim', textContent:hint})), hideButton('Close the plan builder', () => { B = null; drawBuilder(); })),
+    ...body(), el('div', {className:'actions'}, ...(B.step ? [el('button', {textContent:'Back', onclick: () => { B.step--; drawBuilder(); }})] : []), next));
+}
+
+// --- the training week, colored by how it went
+function week() {
+  const today = S.dashboard.week[0].date, pages = new Map(S.month.map(x => [x.date, x])), at = D(today); at.setDate(at.getDate() - (at.getDay() + 6) % 7 + weekAt * 7);
+  const dates = [...Array(7)].map((_, n) => { const x = new Date(at); x.setDate(x.getDate() + n); return iso(x); }), blank = {events:[], did:[], planned:0, ran:0, grade:''};
+  const plan = S.dashboard.program, target = plan && plan.weeks.find(w => w.week_of === dates[0]), first = S.month[0].date, last = S.month[S.month.length - 1].date;
+  if (!dates.includes(picked)) picked = dates.includes(today) ? today : dates[0];
+  const ran = dates.reduce((t, x) => t + (pages.get(x) || blank).ran, 0), goal = target ? target.miles : dates.reduce((t, x) => t + (pages.get(x) || blank).planned, 0);
+  $('week-title').textContent = weekAt === 0 ? 'This week' : weekAt === 1 ? 'Next week' : weekAt === -1 ? 'Last week' : `Week of ${D(dates[0]).toLocaleDateString([], {month:'short', day:'numeric'})}`;
+  $('week-sum').textContent = goal ? `${+ran.toFixed(1)} of ${goal} miles` + (target ? `. ${target.focus}` : '') : ran ? `${+ran.toFixed(1)} miles` : '';
+  $('week-bar').firstChild.style.width = goal ? Math.min(ran / goal * 100, 100) + '%' : 0; $('week-now').hidden = weekAt === 0;
+  $('week-back').disabled = dates[0] <= first; $('week-next').disabled = dates[6] >= last;
+  $('week').replaceChildren(...dates.map(x => { const page = pages.get(x) || blank, work = page.events.filter(e => e.kind === 'workout'), busy = page.events.filter(e => ['shift', 'exam'].includes(e.kind));
+    const label = {good:'On plan', short:'Cut short', over:'More than planned', missed:'Missed'}[page.grade];
+    return el('button', {className:`g-${page.grade} ` + (x === today ? 'today' : ''), ariaPressed:String(x === picked), onclick: () => { picked = x; week(); }}, el('small', {textContent: x === today ? 'Today' : D(x).toLocaleDateString([], {weekday:'short', day:'numeric'})}),
+      ...(work.length ? work.map(w => el(w.title === 'Rest' ? 'span' : 'strong', {className: w.title === 'Rest' ? 'dim' : '', textContent:w.title})) : [el('span', {className:'dim', textContent: plan && x >= today ? 'Rest' : ''})]), ...busy.map(e => el('span', {className:'dim', textContent:e.title})),
+      ...(page.did.length || label ? [el('em', {textContent:[label, ...page.did.map(y => y.title)].filter(Boolean).join('. ')})] : [])); }));
+  // the day you picked
+  const page = pages.get(picked) || blank, work = page.events.filter(e => e.kind === 'workout' && e.title !== 'Rest'), name = D(picked).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'}), when = picked === today ? 'today' : 'on ' + name;
+  $('workout').replaceChildren(el('h2', {textContent:name}), ...(work.length ? work.map(w => el('div', {className:'row' + (w.done ? ' done' : '')}, ...(w.id ? [el('input', {type:'checkbox', checked:w.done, ariaLabel:'Done: ' + w.title, onchange: e => send({type:'done', id:w.id, done:e.target.checked})})] : []),
+      el('div', {className:'grow'}, el('strong', {textContent:w.title}), el('div', {className:'small', textContent:w.notes || ''})))) : [none(plan && picked >= today ? 'Rest day. Recovery is where you get faster.' : 'Nothing planned.')]),
+    ...page.did.map(x => el('p', {className:'small', textContent:`${x.title}${x.notes ? ', ' + x.notes : ''}`})),
+    el('div', {className:'taps'}, ...(!plan ? [el('button', {className:'main', textContent:'Build my plan', onclick:openBuilder})] : picked < today ? (page.grade === 'missed' ? [button('I missed this', `I missed my ${work[0].title} ${when}. What should I do about it?`)] : []) : work.length ? [
+      button('Why this workout?', `Why do I have ${work[0].title} ${when}? What's it for?`), button('Make it easier', `Make my ${work[0].title} ${when} easier.`), button('Move it', `I need to move my ${work[0].title} from ${name}. Ask me which day works, then move it.`), button("Can't do it", `I can't do my ${work[0].title} ${when}. Take it off and tell me if anything else should change.`)]
+      : [button('Can I train anyway?', `I have a rest day ${when}, but I feel good. Should I do something?`)])));
+}
+
+// --- fitness, fatigue and form
+function loadChart(points) {
+  if (!points.length) return [none('This fills in once I can see at least two weeks of workouts.')];
+  const W = 900, H = 230, low = Math.min(0, ...points.map(p => p.form)), high = Math.max(10, ...points.map(p => Math.max(p.fitness, p.fatigue))), x = i => 34 + i / Math.max(points.length - 1, 1) * (W - 40), y = v => 12 + (high - v) / (high - low) * (H - 40);
+  const svg = (tag, props, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+  const now = points[points.length - 1], chart = svg('svg', {viewBox:`0 0 ${W} ${H}`, role:'img', 'aria-label':`Fitness ${now.fitness}, fatigue ${now.fatigue}, form ${now.form}`});
+  points.forEach((p, i) => { const bar = svg('rect', {x:x(i) - 4, width:8, y:Math.min(y(0), y(p.form)), height:Math.max(Math.abs(y(p.form) - y(0)), 1), fill: p.form < 0 ? '#ffb45455' : '#7fe0a755'}); bar.append(svg('title', {}, `${short(p.date)}: fitness ${p.fitness}, fatigue ${p.fatigue}, form ${p.form}`)); chart.append(bar); });
+  for (const [key, color] of [['fatigue', '#ff7d6e'], ['fitness', '#5fd4f4']]) chart.append(svg('polyline', {points:points.map((p, i) => `${x(i)},${y(p[key])}`).join(' '), fill:'none', stroke:color, 'stroke-width':2.5, 'stroke-linejoin':'round'}));
+  for (const v of [0, Math.round(high)]) chart.append(svg('text', {x:0, y:y(v) + 4, fill:'#86a2b1', 'font-size':12}, v));
+  points.forEach((p, i) => { if (i % 14 === 0) chart.append(svg('text', {x:x(i), y:H - 4, fill:'#86a2b1', 'font-size':12}, D(p.date).toLocaleDateString([], {month:'short', day:'numeric'}))); });
+  const share = now.form / Math.max(now.fitness, 1), mood = share > 0.15 ? 'You\'re fresh. Good for a race or a hard day.' : share > -0.15 ? 'You\'re balanced.' : share > -0.4 ? 'You\'re building. A bit tired is normal here.' : 'You\'re carrying a lot of fatigue. Take it easy.';
+  return [el('p', {style:'margin-bottom:8px', textContent:mood}), chart, el('div', {className:'key small'}, el('span', {style:'color:var(--arc)', textContent:`Fitness ${now.fitness}`}), el('span', {className:'bad', textContent:`Fatigue ${now.fatigue}`}), el('span', {className:'dim', textContent:`Form ${now.form} (bars)`})),
+    el('p', {className:'dim small', style:'margin-top:8px', textContent:'Estimated from your minutes and heart rate. Fitness is your last six weeks, fatigue is your last week, and form is the gap between them.'})];
+}
 
 function render() {
   const d = S.dashboard;
@@ -289,6 +396,7 @@ function render() {
   $('all-due').replaceChildren(...(d.due.length ? d.due.map(due) : [noDue()]));
   $('files').replaceChildren(...S.files.map(f => el('div', {className:'row'}, el('div', {className:'grow'}, f, el('div', {className:'tools'}, button('Quiz me on this', `Open ${f} and quiz me on it.`), button('Find dates', `Open ${f}, find every date in it and propose them.`))))));
 
+  const note = (text, id, ...buttons) => el('div', {className:'notice'}, text, el('div', {className:'actions', style:'margin-top:4px'}, ...buttons), hideButton('Hide this card', () => send(id ? {type:'hide', id} : {type:'hide_setup'})));
   // Coach
   const k = d.coach, plan = d.program, f = k.fitness, h = k.history;
   const workout = w => {
@@ -304,11 +412,10 @@ function render() {
     return [el('p', {}, el('strong', {textContent:`${k.days_to_race} days`}), ` to ${plan.race}`), r,
       el('p', {className:'dim small', textContent: k.this_week ? `This week: ${k.this_week.miles} miles, long run ${k.this_week.long_run}. ${k.this_week.focus}` : `Goal: ${plan.goal}`})];
   };
-  const noPlan = () => none('Tell me your race date and goal, and I\'ll build your plan. Connect Strava, Garmin or WHOOP so it fits you.');
+  const noPlan = () => el('div', {}, none('Answer a few quick questions and I\'ll build your plan around your classes, shifts and recovery.'), el('div', {className:'actions'}, el('button', {className:'main', textContent:'Build my plan', onclick:openBuilder})));
   $('coach').replaceChildren(...(plan ? road() : k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', textContent:'Miles a week, last 12 weeks'})] : [noPlan()]), ...d.workouts.slice(0, 3).map(workout));
-  $('plan').replaceChildren(...(plan ? [...road(), el('p', {className:'small', style:'margin-top:8px', textContent:[plan.goal, k.goal_pace && `${k.goal_pace} a mile`, k.goal_check].filter(Boolean).join(', ')})] : [noPlan()]),
-    el('div', {className:'actions'}, plan ? button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.') : button('Build my plan', 'I want to build a marathon plan. Ask me what you need.')));
-  $('workouts').replaceChildren(...(d.workouts.length ? d.workouts.map(workout) : [none('No workouts planned this week.')]));
+  $('plan').replaceChildren(...(plan ? [...road(), el('p', {className:'small', style:'margin-top:8px', textContent:[plan.goal, k.goal_pace && `${k.goal_pace} a mile`, k.goal_check].filter(Boolean).join(', ')}),
+    el('div', {className:'actions'}, button('Adjust my plan', 'Check my recent training and recovery, and adjust my plan if it needs it.'), button('Review my week', 'Give me my weekly training review.'), el('button', {className:'tool', textContent:'Start over', onclick:openBuilder}))] : [S.mode !== 'idle' && S.athlete ? none('Your coach is on it. If they have a question, it shows up in the chat.') : noPlan()]));
   const stats = (...boxes) => el('div', {className:'stats'}, ...boxes.flat()), connectTo = text => [none(text), el('button', {className:'tool', textContent:'Open Connections', onclick: () => go('setup')})];
   const table = rows => el('table', {}, ...rows.map(([a, b]) => el('tr', {}, el('th', {textContent:a}), el('td', {textContent:b}))));
   const {days, activities, runs} = S.training, zone = r => r >= 67 ? 'good' : r >= 34 ? 'mid' : 'low', band = k.recovery != null ? days[days.length - 1] : null;
@@ -317,15 +424,24 @@ function render() {
   // Training: today
   const recovery = [stat(percent(k.recovery), 'WHOOP recovery'), stat(k.readiness, 'Garmin readiness'), stat(hours(k.sleep_hours), 'Sleep last night'), stat(k.has_data ? k.last_7_days_miles : null, 'Miles in 7 days')].flat();
   $('recovery').replaceChildren(...(recovery.length ? [stats(recovery)] : connectTo('Connect WHOOP or Garmin to see recovery and sleep here.')));
-  const now_ = S.month.find(x => x.date === d.week[0].date), planned = now_.events.filter(e => e.kind === 'workout');
-  $('today-plan').replaceChildren(...planned.map(w => w.id ? workout(w) : el('div', {className:'row'}, el('div', {className:'grow'}, w.title, el('div', {className:'dim small', textContent:w.notes})))),
-    ...(planned.length ? [] : plan ? [none('Rest day.')] : [noPlan()]), ...(now_.did.length ? [el('p', {className:'small dim', style:'margin-top:10px', textContent:'Done today: ' + now_.did.map(x => x.title).join(', ')})] : []));
-  $('advice').replaceChildren(...(k.flags.length ? k.flags.map(x => el('div', {className:'row', textContent:x})) : [none(k.has_data ? 'No warnings today.' : 'Nothing to go on yet.')]),
-    el('div', {className:'actions'}, button('What should I do today?', 'What should I do for training today, given my recovery and my plan?'), button('Review my week', 'Give me my weekly training review.')));
+  week();
+  const sug = S.suggestion, line = i => [i.title, short(i.start), i.notes].filter(Boolean).join(', '), todo_ = sug ? sug.changes.length + sug.add.length : 0;
+  $('coach-cards').replaceChildren(...(sug && (todo_ || sug.date === d.week[0].date) ? [el('div', {className:'card wide'}, el('div', {className:'top'}, el('div', {}, el('strong', {textContent:'From your coach'}), el('p', {style:'margin-top:4px', textContent:sug.note}), ...(sug.reason ? [el('p', {className:'small dim', style:'margin-top:6px', textContent:sug.reason})] : [])), hideButton("Hide your coach's note", () => send({type:'hide', id:'suggestion'}))),
+      ...(todo_ ? [el('div', {style:'margin-top:10px'}, ...sug.changes.map(c => el('div', {className:'swap small'}, el('s', {textContent:line(c.old)}), el('div', {textContent:c.new ? line(c.new) : 'Take it off'}))), ...sug.add.map(i => el('div', {className:'swap small', textContent:line(i)}))),
+        el('div', {className:'actions'}, el('button', {className:'main', textContent: sug.changes.length ? 'Make these changes' : 'Add to my plan', disabled:S.mode !== 'idle', onclick: () => send({type:'suggestion', id:sug.id, yes:true})}), el('button', {textContent:'Keep my plan', onclick: () => send({type:'suggestion', id:sug.id, yes:false})}))] : []))] : []),
+    ...S.notices.filter(x => x.label === 'Adjust my plan' && !(sug && sug.date === d.week[0].date)).map(x => note(x.text, x.id, button(x.label, x.ask))));
+  $('coach-cards').querySelectorAll('.notice').forEach(x => x.style.cssText = 'max-width:none;margin:0 0 18px');
+  // How did it feel? Drawn once for each run, so an update never wipes what you're typing.
+  const felt = k.ask_about && !S.hidden.includes('run ' + k.ask_about.date) ? k.ask_about : null;
+  if ((felt ? felt.date : '') !== checkinFor) {
+    checkinFor = felt ? felt.date : ''; $('checkin').hidden = !felt;
+    if (felt) { let effort = 0; const sore = el('input', {placeholder:'Anything sore? Leave blank if not', ariaLabel:'Anything sore?'}), save = el('button', {className:'main', textContent:'Tell my coach', disabled:true, onclick: () => send({type:'checkin', date:felt.date, effort, pain:sore.value})});
+      const taps = el('div', {className:'taps'}, ...[...Array(10)].map((_, n) => el('button', {textContent:n + 1, ariaPressed:'false', onclick: e => { effort = n + 1; save.disabled = false; for (const b of taps.children) b.setAttribute('aria-pressed', String(b === e.target)); }})));
+      $('checkin').replaceChildren(el('div', {className:'top'}, el('div', {}, el('strong', {textContent:`How did ${short(felt.date)}'s run feel?`}), el('p', {className:'small dim', textContent:`${felt.miles} miles${felt.pace ? ' at ' + felt.pace + ' a mile' : ''}. 1 is a stroll, 10 is all you had.`})), hideButton('Skip this check-in', () => send({type:'hide', id:'run ' + felt.date}))), taps, el('div', {className:'actions'}, sore, save)); }
+  }
 
   // Training: my program
-  $('plan-weeks').replaceChildren(plan ? el('table', {}, el('tr', {}, ...['Week of', 'Miles', 'Long run', 'Focus'].map(x => el('th', {textContent:x}))),
-    ...plan.weeks.map(w => el('tr', {className: k.this_week && w.week_of === k.this_week.week_of ? 'now' : ''}, ...[D(w.week_of).toLocaleDateString([], {month:'short', day:'numeric'}), w.miles, w.long_run, w.focus].map(x => el('td', {textContent:x}))))) : none('Each week shows up here once you have a plan.'));
+  $('plan-weeks').replaceChildren(plan ? weekTable(plan.weeks, k.this_week && k.this_week.week_of) : none('Each week shows up here once you have a plan.'));
 
   // Training: WHOOP
   $('whoop-now').replaceChildren(...(band ? [stats(stat(percent(band.recovery), 'Recovery'), stat(band.strain, 'Strain today'), stat(hours(band.sleep_hours), 'Slept'), stat(percent(band.sleep_score), 'Sleep score'), stat(band.hrv, k.usual_hrv ? `HRV, usually ${k.usual_hrv}` : 'HRV'), stat(band.resting_hr, 'Resting heart rate'))]
@@ -343,6 +459,7 @@ function render() {
   $('miles').replaceChildren(...(k.has_data ? [bars(k.weekly_miles, 'Miles a week for twelve weeks'), el('p', {className:'dim small', textContent: k.data_ends ? `My copy of your runs ends ${short(k.data_ends)}.` : 'Last 12 weeks. The bright bar is this week.'})] : [none('No runs yet.')]));
   $('fitness').replaceChildren(f ? table([['Marathon today, roughly', f.marathon_estimate.map(x => x.slice(0, -3)).join(' to ')], ['Easy pace', f.paces_per_mile.easy + ' a mile'], ['Tempo pace', f.paces_per_mile.tempo + ' a mile'], ...(k.goal_pace ? [['Goal pace', k.goal_pace + ' a mile']] : [])]) : none('I need a run of 3 miles or more from the last six months to work this out.'),
     ...(f ? [el('p', {className:'dim small', style:'margin-top:10px', textContent:`Worked out from your ${f.based_on.miles.toFixed(1)} mile run on ${short(f.based_on.date)}. ${f.caution}`})] : []));
+  $('load').replaceChildren(...loadChart(S.training.load));
   $('bests').replaceChildren(h ? table([...Object.entries(h.best_times).map(([n, b]) => ['Best ' + n, `${b.time}, ${D(b.date).toLocaleDateString([], {month:'short', year:'numeric'})}`]), ['Longest run', `${h.longest_ever.miles.toFixed(1)} mi`], ['Biggest week', `${h.biggest_week.miles} mi`], ['All your runs', `${h.runs} runs, ${h.miles.toLocaleString()} mi`]]) : none('Your records show up here once I can see your runs.'));
   $('runs').replaceChildren(runs.length ? el('table', {}, el('tr', {}, ...['Day', 'Miles', 'Pace', 'Heart rate'].map(x => el('th', {textContent:x}))),
     ...runs.map(r => { const felt = S.training.felt.find(c => c.date === r.date); return el('tr', {}, el('td', {}, D(r.date).toLocaleDateString([], {month:'short', day:'numeric'}), el('div', {className:'dim small', textContent:[r.name, felt && `felt ${felt.effort}/10`, felt && felt.pain].filter(Boolean).join(', ')})), ...[r.miles.toFixed(1), r.pace || '', r.avg_hr || ''].map(x => el('td', {textContent:x}))); })) : none('No runs yet.'));
@@ -363,7 +480,20 @@ function render() {
     $('log').scrollTop = $('log').scrollHeight;
   }
   const reply = S.log.findLast(m => m.who === 'jarvis');
-  $('said').textContent = tab === 'home' ? '' : S.mode === 'idle' ? reply ? reply.text : '' : $('mode').textContent;
+const words = S.mode === 'idle' ? reply ? reply.text : '' : (S.activity || $('mode').textContent);
+  if (reply && reply.text !== saidText) { saidOpen = saidText !== null; saidText = reply.text; }  // a new message opens in full
+  if (saidText === null) saidText = '';
+  $('said').hidden = tab === 'home' || !words || !!S.pending; $('said').className = saidOpen && S.mode === 'idle' ? '' : 'short';
+  $('said').firstChild.textContent = words; $('said').lastChild.textContent = saidOpen ? 'Hide' : 'Read'; $('said').lastChild.hidden = S.mode !== 'idle';
+  const chatNow = JSON.stringify([S.log, S.mode, S.activity, !!S.pending]);
+  if (chatNow !== chatShown) {
+    chatShown = chatNow;
+    const busy = S.mode === 'thinking' && !S.pending;
+    $('chat').replaceChildren(...(S.log.length ? S.log.map(m => el('p', {className:m.who, textContent:m.text})) : [el('p', {textContent: plan ? "Hey! Ask me anything about your training, or tell me how you're feeling." : "Hey, I'm your coach. Tap Build my plan and I'll ask you a few questions, or just tell me what you're training for."})]),
+      ...(busy ? [el('p', {className:'busy', textContent:(S.activity || 'Thinking') + '…'})] : []));
+    $('chat').scrollTop = $('chat').scrollHeight;
+  }
+  $('coach-state').textContent = S.looking ? 'Going over your training' : '';
   $('mini').className = S.mode;
 
   // A question for you
@@ -375,7 +505,15 @@ function render() {
     if (p) {
       const reply = value => send({type:'answer', id:p.id, value});
       card.append(el('strong', {textContent:p.question}));
-      if (p.items) {
+      if (p.choices) {
+        const some = new Set(), done = el('button', {className:'main', textContent:'Done', disabled:true, onclick: () => reply([...some])});
+        card.append(el('div', {className:'taps'}, ...p.choices.map(c => el('button', {textContent:c, ariaPressed:'false', onclick: e => { if (!p.several) return reply(c); some.has(c) ? some.delete(c) : some.add(c); e.target.setAttribute('aria-pressed', some.has(c)); done.disabled = !some.size; }}))),
+          el('div', {className:'actions'}, ...(p.several ? [done] : []), el('button', {textContent:'Skip', onclick: () => reply("I'd rather skip that one.")})), el('p', {className:'dim small', style:'margin-top:8px', textContent:'Or type your own answer below.'}));
+      } else if (p.plan) {
+        const top = Math.max(...p.plan.weeks.map(w => w.miles));
+        card.append(el('div', {className:'road', role:'img', ariaLabel:'Miles each week: ' + p.plan.weeks.map(w => w.miles).join(', ')}, ...p.plan.weeks.map((w, i) => el('div', {className: i === p.plan.weeks.length - 1 ? 'race' : '', style:`height:${w.miles / top * 100}%`}))), weekTable(p.plan.weeks),
+          el('div', {className:'actions'}, el('button', {className:'main', textContent:'Save this plan', onclick: () => reply(true)}), el('button', {textContent:'Change something', onclick: () => reply(false)})), el('p', {className:'dim small', style:'margin-top:8px', textContent:'Or type what you\'d change below.'}));
+      } else if (p.items) {
         const boxes = p.items.map(() => el('input', {type:'checkbox', checked:true}));
         card.append(el('ul', {}, ...p.items.map((i, n) => el('li', {}, el('label', {}, boxes[n], el('span', {}, i.title,
           el('div', {className:'dim small', textContent:[i.kind, span(i), i.notes].filter(Boolean).join(', ')})))))),
@@ -427,9 +565,8 @@ function render() {
   $('strava-off').hidden = !(S.strava && S.strava.live);
 
   // Things worth acting on
-  const note = (text, ...buttons) => el('div', {className:'notice'}, text, el('div', {className:'actions', style:'margin-top:4px'}, ...buttons));
-  $('notices').replaceChildren(...(S.update ? [note(`Jarvis ${S.update} is ready.`, el('button', {textContent:'Update now', onclick: () => { openConnect(''); send({type:'install_update'}); }}))] : []), ...S.notices.map(x => note(x.text, el('button', {textContent:x.label, disabled:S.mode !== 'idle', onclick: () => ask(x.ask)}))),
-    ...(todo.length && !S.setup_hidden ? [note(`Still to connect: ${todo.map(n => names[n]).join(', ')}.`, el('button', {textContent:'Connect them', onclick: () => openConnect(todo[0])}), el('button', {textContent:'Hide this', onclick: () => send({type:'hide_setup'})}))] : []));
+  $('notices').replaceChildren(...(S.update && !S.hidden.includes('update ' + S.update) ? [note(`Jarvis ${S.update} is ready.`, 'update ' + S.update, el('button', {textContent:'Update now', onclick: () => { openConnect(''); send({type:'install_update'}); }}))] : []), ...S.notices.map(x => note(x.text, x.id, el('button', {textContent:x.label, disabled:S.mode !== 'idle', onclick: () => { go(['Adjust my plan', 'Tell my coach', 'Review my week'].includes(x.label) ? 'training' : 'home'); if (x.label === 'Tell my coach') showPage('today'); else ask(x.ask); }}))),
+    ...(todo.length && !S.setup_hidden ? [note(`Still to connect: ${todo.map(n => names[n]).join(', ')}.`, '', el('button', {textContent:'Connect them', onclick: () => openConnect(todo[0])}))] : []));
 
   // Messages
   const message = (who, what, when, unread, ...tools) => el('div', {className:'row'}, el('div', {className:'grow'}, unread ? el('strong', {textContent:who}) : who, el('span', {className:'dim small', textContent: when ? ' ' + when : ''}), el('div', {className:'dim small', textContent:what.slice(0, 160)}), tools.length ? el('div', {className:'tools'}, ...tools) : ''));
@@ -454,6 +591,7 @@ function render() {
     $('speech-voice').replaceChildren(...sp.voices.map(v => el('option', {value:v.id, textContent:v.name})));
     $('speech-voice').value = sp.voice.id;
   }
+  if (document.activeElement !== $('pace')) $('pace').value = S.pace;
   set('voice-status', {on:'Listening for "Hey Jarvis"', loading:'Loading. The first time takes a few minutes.', muted:'Muted', off:'Off'}[S.voice] || S.voice, S.voice === 'on' ? 'good' : 'dim');
 }
 
@@ -479,7 +617,11 @@ function markdown(text) {
 }
 
 // --- controls
-$('ask').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) { send({type:'ask', text:$('text').value}); $('text').value = ''; } };
+$('ask').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) { ask($('text').value); $('text').value = ''; } };
+$('said').lastChild.onclick = () => { saidOpen = !saidOpen; render(); };
+$('week-back').onclick = () => { weekAt--; week(); }; $('week-next').onclick = () => { weekAt++; week(); }; $('week-now').onclick = () => { weekAt = 0; picked = ''; week(); };
+$('pace').onchange = e => send({type:'pace', minutes:+e.target.value});
+for (const [label, text] of [['How am I doing?', 'How is my training going? Be honest.'], ['What should I do today?', 'What should I do for training today, given my recovery and my plan?'], ["I'm tired", "I'm feeling tired today."], ['Something hurts', 'Something hurts. Ask me about it.']]) $('coach-quick').append(el('button', {className:'tool', textContent:label, onclick: () => ask(text)}));
 $('stop').onclick = () => send({type:'stop'});
 addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mode !== 'idle' && !document.querySelector('dialog[open]')) { e.preventDefault(); send({type:'stop'}); } });
 $('orb').onclick = $('mini').onclick = () => S && (S.voice === 'on' ? send({type:'talk'}) : $('text').focus());
@@ -500,13 +642,16 @@ function calendar() {
   if (!calDay) calDay = today;
   $('cal-title').textContent = first.toLocaleDateString([], {month:'long', year:'numeric'});
   $('cal-back').disabled = calMonth === 0; $('cal-next').disabled = iso(following) > lastPage;
+  // One switch for each calendar, so it only shows what you want to see
+  const group = e => e.kind === 'workout' ? 'Training' : e.kind === 'calendar' ? e.calendar || 'Google Calendar' : e.kind === 'shift' ? 'Work' : 'School', on = e => !S.calendar_off.includes(group(e));
+  const groups = [...new Set(['School', 'Work', 'Training', ...S.month.flatMap(x => x.events.map(group))])];
+  $('cal-key').replaceChildren(...groups.map(g => el('button', {className:'tool' + (S.calendar_off.includes(g) ? ' off' : ''), ariaPressed:String(!S.calendar_off.includes(g)), textContent:g, onclick: () => send({type:'show_calendar', name:g, on:S.calendar_off.includes(g)})})));
   const cells = [], at = new Date(first); at.setDate(1 - first.getDay());
   const chip = e => { const rest = e.title === 'Rest', c = el('span', {className:`chip ${e.kind || 'did'}` + (e.draft ? ' draft' : '') + (rest ? ' rest' : '') + (e.done ? ' done' : '')});
     c.append((e.kind === 'assignment' ? 'Due: ' : e.start && e.start.length > 10 ? clock(e.start).replace(':00', '') + ' ' : '') + e.title); return c; };
   do {
     for (let n = 0; n < 7; n++) {
-      const key = iso(at), page = pages.get(key) || blank, all = [...page.events, ...page.did];
-      all.sort((a, b) => (b.kind === 'workout') - (a.kind === 'workout'));  // training first
+      const key = iso(at), page = pages.get(key) || blank, all = page.events.filter(on);
       const shown = all.length > 4 ? all.slice(0, 3) : all;
       cells.push(el('button', {className:(at.getMonth() === first.getMonth() ? '' : 'out ') + (key === today ? 'today' : ''), ariaPressed:String(key === calDay), ariaLabel:`${D(key).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})}: ${all.map(e => e.title).join(', ') || 'nothing'}`,
         onclick: () => { calDay = key; calendar(); if (innerWidth <= 1000) $('cal-day').scrollIntoView({block:'nearest', behavior:'smooth'}); }},
@@ -517,24 +662,23 @@ function calendar() {
   $('month').replaceChildren(...cells);
 
   // The day you picked
-  const page = pages.get(calDay) || blank, plan = S.dashboard.program, training = page.events.filter(e => e.kind === 'workout'), rest = page.events.filter(e => e.kind !== 'workout');
+  const page = pages.get(calDay) || blank, plan = S.dashboard.program, coached = !S.calendar_off.includes('Training'), training = page.events.filter(e => e.kind === 'workout'), rest = page.events.filter(e => e.kind !== 'workout' && on(e));
   const monday = D(calDay); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
   const week = plan && plan.weeks.find(w => w.week_of === iso(monday)), good = 'Fit it around my classes, shifts and exams.';
   const line = e => el('div', {className:'row' + (e.done ? ' done' : '')},
     ...(e.id && ['workout', 'assignment'].includes(e.kind) ? [el('input', {type:'checkbox', checked:e.done, ariaLabel:'Done: ' + e.title, onchange: x => send({type:'done', id:e.id, done:x.target.checked})})] : []),
-    el('div', {className:'grow'}, e.title, el('div', {className:'dim small', textContent:[e.kind === 'assignment' ? 'Due' : '', e.start && e.start.length > 10 ? clock(e.start) + (e.end && e.end.length > 10 && e.end.slice(0, 10) === e.start.slice(0, 10) ? ' to ' + clock(e.end) : '') : '', e.location, e.course].filter(Boolean).join(', ')}),
+    el('div', {className:'grow'}, e.title, el('div', {className:'dim small', textContent:[e.kind === 'assignment' ? 'Due' : '', e.start && e.start.length > 10 ? clock(e.start) + (e.end && e.end.length > 10 && e.end.slice(0, 10) === e.start.slice(0, 10) ? ' to ' + clock(e.end) : '') : '', e.location, e.course, e.calendar].filter(Boolean).join(', ')}),
       e.notes ? el('div', {className:'small', textContent:e.notes}) : ''));
   const part = (name, ...rows) => rows.length ? [el('section', {}, el('h2', {textContent:name}), ...rows)] : [];
   const upcoming = calDay >= today;
   $('cal-day').replaceChildren(el('h2', {textContent:D(calDay).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'}), style:'font-size:18px;color:var(--text)'}),
-    ...(page.recovery != null ? [el('p', {className:'small dim', style:'margin:8px 0 14px', textContent:`WHOOP recovery ${page.recovery}%`})] : []),
-    ...part('Training', ...training.map(line),
+    ...part('Schedule', ...(rest.length ? rest.map(line) : [none('Nothing scheduled.')])),
+    ...(!coached ? [] : part('Training', ...training.map(line),
       ...(!training.length ? [none(!plan ? 'No training plan yet.' : week && upcoming ? 'Rest day.' : 'Nothing planned.')] : []),
       ...(week ? [el('p', {className:'small dim', textContent:`This week: ${week.miles} miles, long run ${week.long_run}. ${week.focus}`})] : []),
       ...(training.some(e => e.draft) ? [el('p', {className:'small dim', textContent:'This is a draft from your plan. Your coach can fit it to your real week.'})] : []),
-      ...(upcoming && !plan ? [button('Build my plan', 'I want to build a marathon plan. Ask me what you need.')] : []),
-      ...(upcoming && training.some(e => e.draft) ? [button('Plan this week for me', `Plan my daily workouts for the week of ${iso(monday)}. ${good}`)] : upcoming && training.length ? [button('Change this workout', `I want to change my workout on ${calDay}. Ask me what I need.`)] : [])),
-    ...part('What you did', ...page.did.map(line)), ...part('Schedule', ...(rest.length ? rest.map(line) : [none('Nothing scheduled.')])),
+      ...(upcoming && !plan ? [el('button', {className:'tool', textContent:'Build my plan', onclick:openBuilder})] : []),
+      ...(upcoming && training.some(e => e.draft) ? [button('Plan this week for me', `Plan my daily workouts for the week of ${iso(monday)}. ${good}`)] : upcoming && training.length ? [button('Change this workout', `I want to change my workout on ${calDay}. Ask me what I need.`)] : []))),
     ...(iso(new Date(first.getFullYear(), first.getMonth(), 28)) > S.month[83].date ? [el('p', {className:'small dim', textContent:'Google Calendar events show up here as the month gets closer.'})] : []));
 }
 const turn = by => { calMonth += by; const f = D(S.dashboard.week[0].date); f.setDate(1); f.setMonth(f.getMonth() + calMonth); calDay = calMonth ? iso(f) : ''; calendar(); };

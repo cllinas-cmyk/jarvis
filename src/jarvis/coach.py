@@ -137,6 +137,39 @@ def history(ran: list[dict], today: date) -> dict | None:
             "last_run": brief(ran[-1])}
 
 
+def load(data: dict, today: date) -> list[dict]:
+    """Fitness, fatigue and form for the last 60 days, the way training software does it.
+
+    Each workout gets a score from its minutes and heart rate (Banister's formula). Fitness is the 42 day average of those,
+    fatigue the 7 day average, and form is the gap. When two sources saw a day, the bigger total counts.
+    """
+    band = data.get("whoop") or {}
+    rest = min((d["resting_hr"] for d in band.get("days", []) if d.get("resting_hr")), default=55)
+    everything = {s: (data.get(s) or {}).get("activities", []) for s in ("garmin", "strava", "whoop")}
+    top = max([195, *(a["max_hr"] for a in everything["whoop"] if a.get("max_hr"))])
+    days: dict[str, float] = {}
+    for activities in everything.values():
+        mine: dict[str, float] = {}
+        for a in activities:
+            minutes = min(a.get("minutes") or a.get("length") or 0, 600)
+            effort = min(max(((a.get("avg_hr") or 0) - rest) / (top - rest), 0), 1) or 0.6
+            mine[a["date"]] = mine.get(a["date"], 0) + minutes * effort * 0.64 * 2.718 ** (1.92 * effort)
+        for day, score in mine.items():
+            days[day] = max(days.get(day, 0), score)
+    since = min((d for d in days if d >= (today - timedelta(days=240)).isoformat()), default=None)
+    if not since or (today - (day := date.fromisoformat(since))).days < 14:
+        return []
+    first = sum(s for d, s in days.items() if since <= d < (day + timedelta(days=14)).isoformat()) / 14  # don't start from zero
+    fit = tired = first
+    out = []
+    while day <= today:
+        score = days.get(day.isoformat(), 0)
+        out.append({"date": day.isoformat(), "fitness": round(fit), "fatigue": round(tired), "form": round(fit - tired)})
+        fit, tired = fit + (score - fit) / 42, tired + (score - tired) / 7
+        day += timedelta(days=1)
+    return out[-60:]
+
+
 def report(data: dict, today: date) -> dict:
     ran, daily = runs(data), runs_by_day(data)
     watch, band, archive = data.get("garmin") or {}, data.get("whoop") or {}, data.get("strava") or {}

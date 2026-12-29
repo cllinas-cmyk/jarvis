@@ -59,4 +59,4 @@ def test_every_kind_of_thing_on_its_day(tmp_path, monkeypatch):
     assert on("2027-01-15") == on("2027-01-17") == ["Trip"] and on("2027-01-18") == []
     assert on("2027-01-20") == on("2027-01-21") == ["Late show"] and on("2027-01-23") == [] and on("2027-01-14") == ["Essay"]
     assert p["2027-01-10"]["did"][0]["title"] == "Ran 5 mi" and p["2027-01-11"]["did"][0]["title"] == "Yoga" and p["2027-01-11"]["recovery"] == 53
-    assert "2027-05-31" in p and list(p)[0] == "2026-12-27"
+    assert "2027-05-31" in p and list(p)[0] == "2026-11-29"

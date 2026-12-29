@@ -14,12 +14,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 
 from aiohttp import WSMsgType, web
 import claude_agent_sdk
 
-from . import config, files
+from . import config, files, training
 from .hub import Hub
 
 WEB = Path(__file__).parent / "web"
@@ -120,7 +121,13 @@ async def show(request: web.Request):
 async def handle(hub: Hub, m: dict) -> None:
     match m.get("type"):
         case "ask" if m["text"].strip():
-            hub.start(hub.ask(m["text"].strip()))
+            hub.start(hub.ask(m["text"].strip(), coaching=bool(m.get("coach"))))
+        case "plan":
+            hub.start(hub.build_plan(m["answers"]))
+        case "checkin":
+            hub.start(hub.check_in(str(m["date"]), int(m["effort"]), str(m.get("pain") or "")))
+        case "suggestion":
+            hub.start(training.answer(hub, str(m["id"]), bool(m["yes"])))
         case "answer":
             hub.answer(m["id"], m["value"])
         case "done":
@@ -171,6 +178,15 @@ async def handle(hub: Hub, m: dict) -> None:
             hub.store.data["setup_hidden"] = True
             hub.store.save()
             hub.push()
+        case "pace":
+            hub.set_pace(int(m["minutes"]))
+        case "look_mail" if time.time() - hub.updated.get("mail", 0) > 300:
+            hub.start(hub.refresh_gmail())
+            hub.start(hub.refresh_messages())
+        case "show_calendar":
+            hub.show_calendar(str(m["name"]), bool(m["on"]))
+        case "hide":
+            hub.hide(str(m["id"]))
         case "privacy":  # opens the exact page in System Settings
             subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"])
         case "refresh":

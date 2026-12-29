@@ -22,12 +22,13 @@ Click the **Connections** tab. Do any of them, in any order. Each one has its st
 
 - **Canvas:** sign in through the window Jarvis opens. It reads due dates and syllabi, nothing else. Check that UD allows
   it first: UD says only AI tools approved by UD IT may be used with university systems. The calendar link shares less.
-- **Google Calendar:** comes with your Claude account. Connect it at claude.ai under Settings, Connectors.
+- **Google Calendar:** comes with your Claude account. Connect it at claude.ai under Settings, Connectors. Jarvis shows every
+  calendar in each account, checked every hour, and you can switch any of them off under the month.
 - **Work schedule:** type the website, sign in, go to your shifts, close the window. Saving your login is optional.
 - **Email:** uses every Gmail connected to your Claude account (claude.ai, Settings, Connectors). The Mac's Mail app can add others.
 - **Texts:** needs Full Disk Access, a powerful Mac setting. Skip it if you'd rather not.
-- **Garmin:** sign in once, then it updates every hour. It uses a free unofficial library that Garmin could break.
-- **WHOOP:** make a free key once (about 5 minutes), then it updates every hour. It never needs your password.
+- **Garmin:** sign in once, then it updates every 15 minutes. It uses a free unofficial library that Garmin could break.
+- **WHOOP:** make a free key once (about 5 minutes), then it updates every 15 minutes. It never needs your password.
 - **Strava:** two ways, and you can use both.
   - *Every 6 hours, by itself:* Jarvis looks at your training log in its own private browser. Strava's terms don't allow
     automatic reading and it can suspend accounts for it, so this stays off unless you turn it on.
@@ -42,6 +43,7 @@ without your click, and it goes back to the old version if an update fails. To u
 
 - "Start my day."
 - "I'm running a marathon May 2nd and want to break four thirty. Build my plan."
+- Or open **Training** and click **Build my plan**. Your coach asks a few questions, builds it, then suggests changes as you go.
 - "I slept badly. Should I still run?"
 - "Hey coach, what do you make of my running?" or "That run felt like a 7 and my shin is sore."
 - "How did I train for my last half?" or "Give me my weekly training review."
