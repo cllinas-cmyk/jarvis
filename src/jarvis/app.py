@@ -226,7 +226,7 @@ def main() -> None:
     for flag in ("--no-voice", "--show", "--sign-in"):
         parser.add_argument(flag, action="store_true")
     args = parser.parse_args()
-    for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+    for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"):
         os.environ.pop(key, None)  # use the Claude sign-in, which carries your connected apps
     if args.show and show_running():
         return

@@ -8,7 +8,7 @@ import time
 import uuid
 
 from . import canvas, canvas_site, coach, config, files, garmin, logins, macapps, month, strava, updates, whoop
-from .brain import Brain, JarvisError, read_calendar, read_gmail
+from .brain import PROBLEMS, Brain, JarvisError, read_calendar, read_gmail
 from .browser import Browser, BrowserError, SignedOut, clean_address, host_of
 from .gate import Gate
 from .speech import SAMPLE, Speech
@@ -32,7 +32,7 @@ class Hub:
         self.mode = "idle"             # idle, listening, thinking, speaking
         self.voice = None
         self.voice_status = "loading"  # loading, on, muted, or a problem in words
-        self.calendar_status = "checking"
+        self.calendar_status = self.gmail_status = "checking"  # then "connected" or one of PROBLEMS
         self.canvas_error = ""
         self.garmin_error = ""
         self.pending: dict | None = None
@@ -62,7 +62,8 @@ class Hub:
     def snapshot(self) -> dict:
         pending = {k: v for k, v in self.pending.items() if k != "future"} if self.pending else None
         return {"mode": self.mode, "voice": self.voice_status, "speech": self.speech.snapshot(), "log": self.log[-30:], "pending": pending,
-                "panel": self.panel, "calendar": self.calendar_status, "files": files.names(),
+                "panel": self.panel, "google": {app: {"connected": status in ("connected", "unread"), "checking": status == "checking", "problem": PROBLEMS.get(status, "")}
+                                                  for app, status in (("calendar", self.calendar_status), ("mail", self.gmail_status))}, "files": files.names(),
                 "canvas": {"connected": bool(self.store.data["canvas_url"]), "error": self.canvas_error},
                 "garmin": {"connected": garmin.connected(), "error": self.garmin_error}, "whoop": whoop.connected(), "whoop_waiting": whoop.waiting(),
                 "strava": self.strava_summary(), "surfing": self.surfing, "videos": self.videos, "updated": self.updated,
@@ -71,7 +72,7 @@ class Hub:
                              "activities": (self.store.data["whoop"] or {}).get("activities", [])[:12],
                              "felt": self.store.data["checkins"][-6:][::-1]},
                 "canvas_site": self.store.data["canvas_site"], "canvas_address": config.CANVAS_ADDRESS,
-                "mail": self.store.data["mail"] or self.gmail is not None, "texts": self.store.data["texts"], "notes": self.notes,
+                "mail": self.store.data["mail"] or self.gmail_status in ("connected", "unread") or self.gmail is not None, "texts": self.store.data["texts"], "notes": self.notes,
                 "sites": [{k: s.get(k) for k in ("name", "url", "work", "saved_login")} for s in self.store.data["sites"]],
                 "inbox": self.all_mail(), "version": updates.current(), "update": self.update, "recent_texts": self.texts[:30], "setup_hidden": self.store.data["setup_hidden"],
                 "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard,
@@ -217,6 +218,8 @@ class Hub:
         self.queued.append(name)
 
     async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "") -> str:
+        if not spoken and self.voice and self.mode == "speaking":
+            self.voice.cancel.set()  # typing something new cuts off the last answer
         async with self.lock:
             self.spoken, self.stopping = spoken, False
             self.gate.saw(text)
@@ -237,9 +240,17 @@ class Hub:
                 self.queued.clear()
                 self.spoken = False
                 self.set_mode("idle")
+            if self.stopping:
+                return ""
             if reply:
                 self.say_on_screen("jarvis", reply)
             return reply
+
+    async def interrupt(self) -> None:
+        """Drop whatever Claude is working on."""
+        if self.lock.locked():
+            self.stopping = True
+            await self.brain.stop()
 
     async def stop(self) -> None:
         """The Stop button: quit talking, drop any question, and interrupt Claude."""
@@ -247,9 +258,7 @@ class Hub:
             self.voice.cancel.set()
         if self.pending:
             self.answer(self.pending["id"], False)
-        if self.lock.locked():
-            self.stopping = True
-            await self.brain.stop()
+        await self.interrupt()
 
     # --- voice, on its own thread ---
 
@@ -258,6 +267,13 @@ class Hub:
 
         def on_loop(fn, *args):
             loop.call_soon_threadsafe(fn, *args)
+
+        def wait_for(work):
+            return asyncio.run_coroutine_threadsafe(work, loop)
+
+        def rest():  # unless something typed is already being worked on
+            if not self.lock.locked():
+                self.set_mode("idle")
 
         def status(text):
             self.voice_status = text
@@ -277,15 +293,23 @@ class Hub:
                         on_loop(self.set_mode, "idle")
                         if not text:
                             break
-                        reply = asyncio.run_coroutine_threadsafe(self.ask(text, spoken=True), loop).result()
-                        if not reply:
+                        if not self.pending:
+                            wait_for(self.interrupt()).result()  # a new request replaces the old one
+                        asking = wait_for(self.ask(text, spoken=True))
+                        if cut_in := self.voice.watch(asking.done, lambda: self.pending is not None):
+                            wait_for(self.interrupt()).result()
+                            asking.result()
+                        elif reply := asking.result():
+                            on_loop(self.set_mode, "speaking")
+                            cut_in = self.voice.say(reply)
+                        else:
                             break
-                        on_loop(self.set_mode, "speaking")
-                        interrupted = self.voice.say(reply)
-                        more = interrupted or reply.endswith("?")  # after a question, keep listening
+                        more = cut_in == "wake" or not cut_in and reply.endswith("?")  # after a question, keep listening
+                        if cut_in == "wake":
+                            self.voice.pop()
                 except Cancelled:
                     pass
-                on_loop(self.set_mode, "idle")
+                on_loop(rest)
         except Exception as e:  # typing still works without a microphone
             print(f"[voice] {type(e).__name__}: {e}")
             self.voice = None
@@ -536,18 +560,15 @@ class Hub:
         self.push()
 
     async def refresh_calendar(self) -> None:
-        events = await read_calendar(self.extra_servers)
-        if events is None:
-            self.calendar_status = "not connected"
-        else:
-            self.calendar_status = "connected"
+        self.calendar_status, events = await read_calendar(self.extra_servers)
+        if events is not None:
             self.updated["calendar"] = time.time()
             self.store.data["calendar"] = events
             self.store.save()
         self.push()
 
     async def refresh_gmail(self) -> None:
-        found = await read_gmail(self.extra_servers)
+        self.gmail_status, found = await read_gmail(self.extra_servers)
         if found is not None:  # a hiccup keeps the last good copy
             self.gmail = found
             self.updated["mail"] = time.time()

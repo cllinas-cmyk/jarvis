@@ -113,7 +113,7 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
       </div>
       <div id="center">
         <button id="orb" aria-label="Talk to Jarvis"><canvas width="660" height="660"></canvas></button>
-        <div id="mode" role="status"></div>
+        <div id="mode" role="status"></div><p id="cut-in" class="small dim"></p>
         <div id="notices"></div>
         <div id="talk"><div id="log" aria-live="polite"></div><div id="quick"></div></div>
       </div>
@@ -246,6 +246,7 @@ function render() {
   // Sentences for each state
   $('mode').textContent = S.pending ? 'Waiting for your answer' : {idle: S.voice === 'on' ? 'Say "Hey Jarvis"' : S.voice === 'loading' ? 'Getting my voice ready' : S.voice.startsWith('My mic') ? "I can't hear anything" : 'Ready',
     listening:'Listening', thinking:'Thinking', speaking:'Speaking'}[S.mode];
+  $('cut-in').textContent = S.pending || !['thinking', 'speaking'].includes(S.mode) ? '' : S.voice === 'on' ? 'Say "stop" or "Hey Jarvis", click me, or press Esc' : 'Press Esc to stop';
   $('stop').hidden = S.mode === 'idle';
   $('mute').hidden = !['on','muted'].includes(S.voice);
   $('mute').textContent = S.voice === 'muted' ? 'Unmute microphone' : 'Mute microphone';
@@ -265,7 +266,7 @@ function render() {
     el('div', {className:'when', textContent: clock(e.start)}), el('div', {className:'bar ' + e.kind}),
     el('div', {className:'grow'}, e.title, el('div', {className:'dim small', textContent:
       [e.end && e.end.length > 10 ? 'until ' + clock(e.end) : '', e.location || e.notes].filter(Boolean).join(', ')})))) :
-    [el('p', {className:'dim', textContent: S.calendar === 'checking' ? 'Checking your calendar' : 'Nothing scheduled'})]));
+    [el('p', {className:'dim', textContent: S.google.calendar.checking ? 'Checking your calendar' : 'Nothing scheduled'})]));
 
   calendar();
 
@@ -351,7 +352,7 @@ function render() {
   $('tiles').replaceChildren(...[['calendar', 'Next up', next ? next.title : 'Nothing booked', next ? short(next.start) : 'In the next three weeks'],
     ['school', 'School', soon ? `${soon} due this week` : 'Nothing due this week', d.exams[0] ? `${d.exams[0].title} ${d.exams[0].days === 0 ? 'today' : `in ${d.exams[0].days} day${d.exams[0].days === 1 ? '' : 's'}`}` : 'No exams yet'],
     ['training', 'Training', plan ? `${k.days_to_race} days to go` : k.has_data ? `${k.last_7_days_miles ?? k.usual_weekly_miles} miles this week` : 'No plan yet', [k.recovery != null && `Recovery ${Math.round(k.recovery)}%`, k.sleep_hours && `slept ${k.sleep_hours} h`].filter(Boolean).join(', ') || (k.today[0] ? k.today[0].title : 'No recovery data today')],
-    ['messages', 'Messages', S.mail || S.texts ? `${unread} unread` : 'Not connected', S.mail || S.texts ? 'Email and texts' : 'Connect Gmail and texts']].map(([to, name, big, small]) =>
+    ['messages', 'Messages', S.mail || S.texts ? `${unread} unread` : S.google.mail.checking ? 'Checking' : 'Not connected', S.mail || S.texts ? 'Email and texts' : 'Connect Gmail and texts']].map(([to, name, big, small]) =>
       el('button', {onclick: () => go(to)}, el('span', {textContent:name}), el('strong', {textContent:big}), el('span', {textContent:small}))));
 
   // Conversation
@@ -398,9 +399,9 @@ function render() {
   $('garmin-code').hidden = !code; $('garmin-email').hidden = $('garmin-password').hidden = code;
   const links = {
     canvas: [S.canvas_site || S.canvas.connected, n.canvas_site || S.canvas.error, S.canvas_site ? 'Signed in' : 'Calendar link'],
-    calendar: [S.calendar === 'connected', S.calendar === 'checking' ? 'Checking' : S.calendar === 'connected' ? '' : 'Not found', 'Through your Claude account'],
+    calendar: [S.google.calendar.connected, S.google.calendar.checking ? 'Checking' : S.google.calendar.problem, 'Connected'],
     sites: [S.sites.length, n.sites, S.sites.map(s => s.name).join(', ')],
-    mail: [S.mail, n.mail, S.inbox ? `${S.inbox.addresses.length} account${S.inbox.addresses.length === 1 ? '' : 's'}` : 'Connected'],
+    mail: [S.mail, n.mail || (S.google.mail.checking && !S.mail ? 'Checking' : S.google.mail.connected || !S.mail ? S.google.mail.problem : ''), 'Connected' + (S.inbox && S.inbox.addresses.length ? `, ${S.inbox.addresses.length} account${S.inbox.addresses.length === 1 ? '' : 's'}` : '')],
     texts: [S.texts, n.texts, 'Connected'],
     garmin: [S.garmin.connected, code ? 'Garmin sent you a security code. Enter it here.' : S.garmin.error, 'Connected'],
     strava: [S.strava, n.strava, S.strava && `${S.strava.runs} runs` + (S.strava.live ? ', checked every 6 hours' : `, up to ${S.strava.through && short(S.strava.through)}`)],
@@ -435,7 +436,7 @@ function render() {
   const stamp = s => { try { return s ? short(s.slice(0, 16)) : ''; } catch { return ''; } }, from = m => m.from.replace(/\s*<.*/, '').replace(/"/g, '') || m.from;
   const chats = [...new Map(S.recent_texts.slice().reverse().map(m => [m.chat, m])).values()].reverse(), mails = S.inbox ? S.inbox.messages : [];
   $('texts').replaceChildren(...(S.texts ? chats.length ? chats.map(m => message(m.chat, (m.from === 'me' ? 'You: ' : '') + m.text, stamp(m.date), m.unread, button('Reply', `Help me reply to the text from ${m.chat}. Ask me what I want to say.`))) : [none('No recent texts.')] : [none('Not connected.'), el('button', {textContent:'Connect texts', onclick: () => openConnect('texts')})]));
-  $('mail').replaceChildren(...(S.mail ? mails.length ? mails.map(m => message(from(m), m.subject, [stamp(m.date), m.account].filter(Boolean).join(', '), m.unread, button('Sum it up', `Read the email "${m.subject}" from ${from(m)} and tell me what it says and if I need to do anything.`), button('Reply', `Help me reply to the email "${m.subject}" from ${from(m)}. Ask me what I want to say.`))) : [none('No email.')] : [none('Not connected.'), el('button', {textContent:'Connect email', onclick: () => openConnect('mail')})]));
+  $('mail').replaceChildren(...(S.mail ? mails.length ? mails.map(m => message(from(m), m.subject, [stamp(m.date), m.account].filter(Boolean).join(', '), m.unread, button('Sum it up', `Read the email "${m.subject}" from ${from(m)} and tell me what it says and if I need to do anything.`), button('Reply', `Help me reply to the email "${m.subject}" from ${from(m)}. Ask me what I want to say.`))) : [none('No email.')] : [none(S.google.mail.checking ? 'Checking your email.' : S.google.mail.problem || 'Not connected.'), el('button', {hidden:S.google.mail.checking, textContent:'Connect email', onclick: () => openConnect('mail')})]));
   const fresh = [...chats.filter(m => m.unread).map(m => [m.chat, m.text]), ...mails.filter(m => m.unread).map(m => [from(m), m.subject])].slice(0, 5);
   $('new-messages').replaceChildren(...(fresh.length ? fresh.map(([a, b]) => message(a, b)) : [none(S.mail || S.texts ? 'All caught up.' : 'Connect email and texts to see them here.')]));
 
@@ -480,6 +481,7 @@ function markdown(text) {
 // --- controls
 $('ask').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) { send({type:'ask', text:$('text').value}); $('text').value = ''; } };
 $('stop').onclick = () => send({type:'stop'});
+addEventListener('keydown', e => { if (e.key === 'Escape' && S && S.mode !== 'idle' && !document.querySelector('dialog[open]')) { e.preventDefault(); send({type:'stop'}); } });
 $('orb').onclick = $('mini').onclick = () => S && (S.voice === 'on' ? send({type:'talk'}) : $('text').focus());
 $('mute').onclick = () => send({type:'mute', muted: S.voice !== 'muted'});
 for (const [label, text] of [['Start my day','Start my day.'],['What\'s new','What\'s new in my email and texts?'],['Plan my week','Look at my week and suggest when to study for what\'s coming up.'],['Quiz me','Quiz me for my next exam.'],['How\'s my training?','What do you make of my running lately?']])

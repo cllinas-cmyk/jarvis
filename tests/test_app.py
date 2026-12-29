@@ -135,7 +135,12 @@ async def test_spoken_conversation(setup, monkeypatch):
                 loop.call_soon_threadsafe(finished.set)
                 raise RuntimeError("microphone unplugged")
         def listen(self): return heard.pop(0)
-        def say(self, text): said.append(text); return False
+        def pop(self): pass
+        def watch(self, done, busy):
+            while not done():
+                __import__("time").sleep(0.01)
+            return ""
+        def say(self, text): said.append(text); return ""
         def confirm(self, q): said.append(q); return True
     monkeypatch.setattr(audio, "Voice", V)
     replies = iter(["Which day?", "Done."])
@@ -148,3 +153,54 @@ async def test_spoken_conversation(setup, monkeypatch):
     await asyncio.gather(asyncio.to_thread(hub.run_voice, loop), asyncio.wait_for(finished.wait(), 5))
     assert said == ["Which day?", "Add Lunch?", "Done."] and heard == [""]
     assert hub.voice is None and "still type" in hub.voice_status  # a lost microphone doesn't end Jarvis
+
+
+@pytest.mark.parametrize("cut, wakes_again", [("wake", False), ("stop", True)])
+async def test_cutting_in_while_he_thinks(setup, monkeypatch, cut, wakes_again):
+    """Saying "Hey Jarvis" drops the old request and hears a new one. "Stop" just goes quiet."""
+    from jarvis import audio
+    hub, said, heard, stopped = setup[0], [], ["long question", "short question", ""], asyncio.Event()
+    finished, loop, cuts = asyncio.Event(), asyncio.get_running_loop(), [cut, "", ""]
+    class V:
+        import threading
+        cancel, wakes = threading.Event(), 0
+        def __init__(self, speech, deaf): pass
+        def wait_for_wake_word(self):
+            V.wakes += 1
+            if V.wakes > (2 if wakes_again else 1):
+                loop.call_soon_threadsafe(finished.set)
+                raise RuntimeError("done")
+        def listen(self): return heard.pop(0)
+        def pop(self): pass
+        def watch(self, done, busy):
+            import time
+            time.sleep(0.05)
+            if c := cuts.pop(0):
+                return c
+            while not done():
+                time.sleep(0.01)
+            return ""
+        def say(self, text): said.append(text); return ""
+    monkeypatch.setattr(audio, "Voice", V)
+    async def do():
+        if len(hub.brain.seen) == 1:
+            await stopped.wait()
+            return "too late"
+        return "Short answer."
+    async def stop(): stopped.set()
+    hub.brain.do, hub.brain.stop = do, stop
+    await asyncio.gather(asyncio.to_thread(hub.run_voice, loop), asyncio.wait_for(finished.wait(), 5))
+    assert said == ["Short answer."] and [m["text"] for m in hub.log if m["who"] == "jarvis"] == ["Short answer."]
+
+
+async def test_typing_cuts_off_the_last_answer(setup):
+    import threading
+    hub = setup[0]
+    hub.voice = type("V", (), {"cancel": threading.Event()})()
+    async def do(): return "ok"
+    hub.brain.do = do
+    await hub.ask("quiet")
+    assert not hub.voice.cancel.is_set()
+    hub.mode = "speaking"
+    await hub.ask("something else")
+    assert hub.voice.cancel.is_set()
