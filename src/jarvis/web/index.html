@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
+<link rel="icon" href="data:,">
 <style>
 :root { color-scheme: dark; --bg:#070d14; --line:#1c3140; --text:#dcebf2; --dim:#86a2b1; --arc:#5fd4f4; --hot:#ffb454;
   --bad:#ff7d6e; --good:#7fe0a7; --card:#0d1822; font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif; }
@@ -18,12 +19,19 @@ button.main { background:var(--arc); border-color:var(--arc); color:#04202b; fon
 :focus-visible { outline:2px solid var(--arc); outline-offset:2px }
 input:not([type=checkbox]), select { background:#08121a; border:1px solid var(--line); border-radius:8px; padding:9px 12px; width:100% }
 input[type=checkbox] { accent-color:var(--arc); width:17px; height:17px; flex:none; margin-top:2px }
-body { padding-bottom:118px }
-header { display:flex; align-items:center; gap:14px; padding:12px 24px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#070d14ee; z-index:5 }
-header h1 { font-size:14px; font-weight:500; color:var(--dim); white-space:nowrap } header h1 b { display:block; color:var(--text); font-size:16px; font-weight:600 }
-nav { display:flex; gap:2px; margin:0 auto; overflow-x:auto; scrollbar-width:none } nav button { border-color:transparent; white-space:nowrap; color:var(--dim); padding:8px 14px; position:relative }
-nav button[aria-current=page] { color:var(--text); background:#10293a; border-color:#23506a } nav i { font-style:normal; font-size:11.5px; font-weight:600; background:var(--hot); color:#2a1600; border-radius:9px; padding:1px 6px; margin-left:6px }
-main { padding:20px 24px 24px; max-width:1500px; margin:auto }
+body { padding:0 0 118px var(--side); --side:250px } body.closed { --side:0px } body.closed #side { display:none } body.closed #side-open { display:block } body.closed main { padding-left:58px }
+#side { position:fixed; inset:0 auto 0 0; width:var(--side); display:flex; flex-direction:column; gap:2px; padding:14px 10px 10px; background:#0a131c; border-right:1px solid var(--line); z-index:20 }
+#side .top { display:flex; align-items:center; padding:2px 8px 10px } #side h1 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:500; color:var(--dim); white-space:nowrap } #side h1 b { display:block; color:var(--text); font-size:17px; font-weight:600 }
+#side-close, #side-open { border:0; color:var(--dim); padding:4px 9px; font-size:18px } #side-open { position:fixed; left:10px; top:12px; z-index:15; background:var(--card); display:none } #shade { display:none; position:fixed; inset:0; background:#03070bb0; z-index:19 }
+.side-line { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border-color:transparent; color:var(--dim); padding:7px 10px } .side-line:hover { background:#10202c; border-color:transparent; color:var(--text) } .side-line kbd { margin-left:auto; font:inherit; font-size:12px; color:#5b7685 } .side-line small { margin-left:auto }
+.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+#tree { flex:1; min-height:60px; overflow-y:auto; margin:8px -4px 6px; padding:0 4px; scrollbar-width:thin; scrollbar-color:var(--line) transparent } #tree section { margin:12px 0 0 } #tree h3 { display:flex; align-items:center; font-size:12.5px; font-weight:500; color:#6f8b9a; padding:0 4px 3px 10px } #tree h3 span { flex:1 } #tree p { padding:2px 10px }
+.leaf { display:flex; align-items:center; border-radius:7px; position:relative } .leaf:hover, .leaf.on { background:#10202c } .leaf.on .name { color:var(--text) } .leaf button { border:0; padding:5px 3px } .leaf .name { flex:1; min-width:0; display:flex; gap:8px; align-items:center; text-align:left; color:#a9c1cd } .leaf .name b { font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .leaf .name span { width:18px; text-align:center; flex:none }
+.twist { width:16px; color:#6f8b9a; flex:none } .twist.open { transform:rotate(90deg) } .act { border:0; color:#6f8b9a; padding:2px 6px; line-height:1.4 } .act:hover { color:var(--text) } .leaf .act { opacity:0; width:0; padding:0; overflow:hidden; letter-spacing:-1px } .leaf:hover .act, .leaf:focus-within .act { opacity:1; width:auto; padding:2px 5px }
+.leaf[data-drop=into] { box-shadow:inset 0 0 0 1.5px var(--arc) } .leaf[data-drop=before] { box-shadow:0 -2px 0 var(--arc) } .leaf[data-drop=after] { box-shadow:0 2px 0 var(--arc) }
+nav { display:flex; flex-direction:column; gap:1px; margin-top:6px } nav button { display:flex; align-items:center; gap:10px; text-align:left; border-color:transparent; white-space:nowrap; color:var(--dim); padding:7px 10px } nav button:hover { background:#10202c; border-color:transparent; color:var(--text) }
+nav button[aria-current=page] { color:var(--text); background:#10293a } nav button[aria-current=page] .icon { color:var(--arc) } nav i { margin-left:auto !important; font-style:normal; font-size:11.5px; font-weight:600; background:var(--hot); color:#2a1600; border-radius:9px; padding:1px 6px; margin-left:6px }
+main { padding:26px 32px 24px; max-width:1500px; margin:auto } .view > .title { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:20px } .view > .title h1 { font-size:26px; font-weight:600; margin-right:auto }
 .cols { display:grid; gap:28px; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); align-items:start }
 #home .cols { grid-template-columns:minmax(260px,1fr) minmax(360px,1.3fr) minmax(260px,1fr) }
 #tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:22px }
@@ -42,12 +50,12 @@ table { border-collapse:collapse; width:100% } th, td { text-align:left; padding
 #month .out { background:transparent } #month .out > * { opacity:.42 } #month b { align-self:flex-start; font-size:13.5px; font-weight:500; min-width:24px; line-height:24px; text-align:center; margin-bottom:3px } #month .today b { background:var(--arc); color:#04202b; border-radius:12px; font-weight:700 }
 .chip { display:block; font-size:12px; line-height:1.35; padding:1px 5px; margin-bottom:3px; border-left:3px solid var(--arc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .chip.exam { border-color:var(--hot) } .chip.assignment { border-color:var(--bad) } .chip.shift { border-color:#b79cf5 } .chip.workout, .chip.did { border-color:var(--good) } .chip.workout { background:#7fe0a71c } .chip.draft { border-left-style:dashed } .chip.rest { background:none; color:var(--dim) } .chip.done { text-decoration:line-through; color:var(--dim) } .more { font-size:11.5px; color:var(--dim); padding-left:8px }
 #cal-key { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px } #cal-key .off { color:var(--dim); text-decoration:line-through; border-style:dashed }
-#dock { position:fixed; left:0; right:0; bottom:0; z-index:6; background:linear-gradient(#070d1400,#070d14 26%); padding:26px 24px 16px } #dock > div { max-width:760px; margin:auto }
+#dock { position:fixed; left:var(--side); right:0; bottom:0; z-index:6; background:linear-gradient(#070d1400,#070d14 26%); padding:26px 24px 16px } #dock > div { max-width:760px; margin:auto }
 #dock form { display:flex; gap:8px; align-items:center } #dock form input { flex:1; padding:12px 14px } #dock form button { padding:11px 16px }
 #mini { width:40px; height:40px; padding:0 !important; border-radius:50%; flex:none; border-color:var(--arc); background:radial-gradient(circle,#5fd4f4 0 22%,#5fd4f433 24% 100%) } #mini.listening { background:radial-gradient(circle,#7fe0a7 0 38%,#7fe0a733 40% 100%) } #mini.thinking { opacity:.6 } #mini.speaking { background:radial-gradient(circle,#5fd4f4 0 44%,#5fd4f433 46% 100%) }
 #said { display:flex; gap:12px; align-items:flex-start; margin-bottom:9px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 12px } #said p { flex:1; min-width:0; font-size:14.5px; max-height:34vh; overflow-y:auto; white-space:pre-wrap } #said.short p { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 #training { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:26px; align-items:start } #training[hidden] { display:none }
-#coach-chat { position:sticky; top:80px; height:calc(100vh - 100px); display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0 } #coach-chat h2 { font-size:16px; color:var(--text); margin-bottom:0 }
+#coach-chat { position:sticky; top:20px; height:calc(100vh - 44px); display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0 } #coach-chat h2 { font-size:16px; color:var(--text); margin-bottom:0 }
 #chat { flex:1; min-height:80px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:12px 2px } #chat p { flex:none; max-width:90%; padding:9px 12px; border-radius:12px; background:#132433; white-space:pre-wrap; overflow-wrap:anywhere; border-bottom-left-radius:3px } #chat .you { align-self:flex-end; background:#1d4a5e; border-radius:12px; border-bottom-right-radius:3px } #chat .busy { color:var(--dim) }
 #coach-slot form { display:flex; gap:8px; align-items:center } #coach-slot form input { flex:1; min-width:0 } #coach-slot form button { padding:9px 12px } #coach-slot .card { margin:0 0 10px; padding:14px; max-height:52vh; overflow-y:auto } #coach-quick { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
 body.coaching { padding-bottom:20px } body.coaching #dock { display:none }
@@ -93,7 +101,7 @@ form.line { display:flex; gap:8px; margin-top:12px } form.line input { flex:1 }
 #quick button { font-size:13px; padding:5px 12px }
 #drop { margin-top:14px; border:1px dashed var(--line); border-radius:8px; padding:13px; text-align:center; width:100%; color:var(--dim) }
 #dropping { display:none; position:fixed; inset:12px; z-index:60; pointer-events:none; border:2px dashed var(--arc); border-radius:16px; background:#050b12e0; align-items:center; justify-content:center; font-size:22px; font-weight:600 } body.dragging #dropping { display:flex }
-#toast { position:fixed; left:50%; top:78px; transform:translateX(-50%); z-index:61; max-width:min(560px,90vw); background:var(--card); border:1px solid var(--arc); border-radius:10px; padding:11px 16px }
+#toast button { margin-left:14px; border:0; color:var(--arc); font-weight:600; padding:0 4px } #toast { position:fixed; left:50%; top:22px; transform:translateX(-50%); z-index:61; max-width:min(560px,90vw); background:var(--card); border:1px solid var(--arc); border-radius:10px; padding:11px 16px }
 body.dragging #drop { border-color:var(--arc); color:var(--text) }
 .card { background:var(--card); border:1px solid var(--arc); border-radius:12px; padding:18px; width:100%; max-width:560px; text-align:left; margin-top:14px }
 .card ul { list-style:none; padding:0; max-height:300px; overflow-y:auto; margin:12px 0 } .card li label { display:flex; gap:10px; padding:6px 0 }
@@ -112,25 +120,58 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
 .road div { flex:1; background:#23485a; border-radius:2px 2px 0 0; min-height:2px } .road .past { background:#1a2d38 } .road .now { background:var(--arc) } .road .race { background:var(--hot) }
 #panel-body table { border-collapse:collapse; width:100%; margin:8px 0 } #panel-body th, #panel-body td { text-align:left; padding:6px 10px 6px 0; border-bottom:1px solid var(--line); vertical-align:top } #panel-body th { font-weight:600; font-size:13px }
 #offline { background:var(--bad); color:#2b0500; text-align:center; padding:8px }
-@media (max-width:1100px) { #home .cols { grid-template-columns:1fr 1fr } #center { grid-column:1/-1; order:-1 } header { flex-wrap:wrap } nav { order:3; width:100%; margin:0 } #mute { margin-left:auto } }
+/* pages */
+#page { max-width:860px; margin:auto } #page-top { display:flex; align-items:center; gap:4px; min-height:34px; margin-bottom:30px } #trail { flex:1; min-width:0; display:flex; align-items:center; gap:4px; color:#5b7685; font-size:14px; overflow:hidden; white-space:nowrap } #trail button { border:0; padding:3px 6px; color:var(--dim) } #trail span { overflow:hidden; text-overflow:ellipsis; color:var(--dim); padding:0 6px } #page-saved { min-width:52px; text-align:right; margin-right:6px } #page-top > button { border:0; color:var(--dim); padding:5px 10px } #page-top #page-quiz { border:1px solid var(--line); color:var(--text); margin-right:4px }
+#page-icon { border:0; font-size:44px; line-height:1.1; padding:4px 6px; margin:0 0 6px -6px } #page-title { display:block; width:100%; background:none; border:0; outline:0; resize:none; overflow:hidden; font:inherit; font-size:36px; font-weight:650; line-height:1.2; color:var(--text); padding:0; margin-bottom:14px } #page-title::placeholder { color:#3f5a69 }
+#class-info { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:2px 20px; margin-bottom:22px } #class-info label { display:flex; align-items:center; gap:8px } #class-info label span { width:92px; flex:none; color:var(--dim); font-size:14px } #class-info input { background:none; border-color:transparent; padding:6px 8px } #class-info input:hover, #class-info input:focus { background:#0b1721; border-color:var(--line) } #class-info input::placeholder { color:#4a6675 }
+#class-parts { display:grid; grid-template-columns:1fr 1fr; gap:26px 32px; margin-bottom:28px } #class-parts section { margin:0; min-width:0 } #class-parts .whole { grid-column:1/-1 }
+#page-files { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:22px } .file button { background:var(--card); font-size:13px; padding:4px 10px; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } #files { display:flex; flex-wrap:wrap; gap:6px }
+.head { display:flex; align-items:center; gap:8px; margin-bottom:8px } .head h2 { flex:1; border:0; padding:0; margin:0; font-size:17px; color:var(--text) } .seg { display:flex } .seg button { border-radius:0; font-size:12.5px; padding:4px 11px; color:var(--dim) } .seg button:first-child { border-radius:8px 0 0 8px } .seg button:last-child { border-radius:0 8px 8px 0; margin-left:-1px } .seg button[aria-pressed=true] { background:#10394c; color:var(--text) }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px } .page-card { display:flex; flex-direction:column; gap:3px; text-align:left; background:var(--card); border-radius:11px; padding:12px 14px } .page-card b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .page-card span { font-size:20px } .page-card small { color:var(--dim) } #page-kids { margin-top:34px }
+#class-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-bottom:32px } .class-card { display:flex; flex-direction:column; text-align:left; gap:1px; background:var(--card); border-radius:13px; padding:15px 16px; min-width:0 } .class-card .face { font-size:25px; line-height:1.3 } .class-card b { font-size:16.5px; font-weight:600; margin-bottom:2px; overflow-wrap:anywhere } .class-card small { font-size:13px } .class-card.new { background:none; border-style:dashed } .class-card.new .face { color:var(--arc) }
+#school-cols { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:44px; align-items:start } .group { display:flex; gap:8px; align-items:baseline; font-size:14px; font-weight:600; color:var(--dim); margin:18px 0 2px } .group.bad { color:var(--bad) } .group small { font-weight:400; color:var(--dim) } .group:first-child { margin-top:4px }
+.item { position:relative; padding:9px 8px; margin:0 -8px; border-radius:9px } .item:hover, .item:focus-within { background:var(--card) } .item a { color:inherit } .meta { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; margin-top:2px } .edit { display:flex; gap:5px; align-items:flex-start; opacity:0; position:absolute; right:8px; top:8px; background:var(--card); padding-left:10px } .item:hover .edit, .item:focus-within .edit { opacity:1 } .edit .tool { background:#0a1620 } @media (hover:none) { .edit { position:static; opacity:1 } }
+.tag { font-size:12px; border-radius:6px; padding:1px 7px; background:#132433; color:#a9c1cd; border:0 } .fold { margin-top:16px } .fold summary { cursor:pointer; color:var(--dim); font-size:14px }
+.plain { display:block; width:100%; text-align:left; border-color:transparent; padding:6px 8px; margin:0 -8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .plain:hover { background:var(--card); border-color:transparent } #jot { display:flex; gap:8px; margin-bottom:8px }
+.popup, .block-menu { position:fixed; z-index:70; background:#101d28; border:1px solid #274254; border-radius:11px; padding:5px; box-shadow:0 14px 44px #000b; min-width:200px; max-width:300px; max-height:330px; overflow-y:auto } .popup > button { display:block; width:100%; text-align:left; border:0; padding:7px 11px } .popup > button:hover, .popup > button:focus { background:#1a2d3b } .popup input { margin-top:6px } .emoji { display:grid; grid-template-columns:repeat(8,1fr) } .emoji button { border:0; padding:4px 0; font-size:19px }
+.block-menu button, #find-list button { display:flex; width:100%; align-items:center; gap:11px; text-align:left; border:0; padding:6px 9px } .block-menu button.on, .block-menu button:hover, #find-list .on, #find-list button:hover { background:#1a2d3b } .block-menu i, #find-list i { font-style:normal; width:26px; text-align:center; flex:none; color:var(--dim) } .block-menu small, #find-list small { display:block; color:var(--dim); font-size:12.5px } .block-menu p { padding:6px 10px; color:var(--dim) }
+#find { padding:10px; margin-top:12vh; width:min(600px,92vw) } #find-list { margin-top:8px; max-height:46vh; overflow-y:auto } #find-list span { min-width:0; overflow:hidden; text-overflow:ellipsis } #find-list small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } #find-words { font-size:17px }
+dialog .fields { display:grid; grid-template-columns:1fr 1fr; gap:12px } .fields label span { display:block; font-size:13px; color:var(--dim); margin-bottom:4px } .fields label:first-child, .fields label:last-of-type, .fields p, .fields .actions { grid-column:1/-1 } .push { margin-left:auto } #sheet { width:min(520px,92vw) } #sheet h2 { margin-bottom:14px }
+#editor { position:relative; min-height:120px } .tiptap { outline:0; font-size:16px; line-height:1.65; overflow-wrap:anywhere } .tiptap > * + * { margin-top:7px } .tiptap h1 { font-size:27px; font-weight:650; margin-top:30px; line-height:1.3 } .tiptap h2 { font-size:21px; font-weight:650; color:var(--text); border:0; padding:0; margin:24px 0 0 } .tiptap h3 { font-size:17.5px; font-weight:600; margin-top:18px } .tiptap > :first-child { margin-top:0 }
+.tiptap ul, .tiptap ol { padding-left:26px } .tiptap li + li { margin-top:2px } .tiptap ul[data-type=taskList] { list-style:none; padding-left:0 } .tiptap ul[data-type=taskList] ul[data-type=taskList] { padding-left:4px } .tiptap ul[data-type=taskList] > li { display:flex; gap:10px } .tiptap ul[data-type=taskList] > li > label { padding-top:4px } .tiptap ul[data-type=taskList] > li > div { flex:1; min-width:0 } .tiptap li[data-checked=true] > div > p { color:var(--dim); text-decoration:line-through }
+.tiptap blockquote { border-left:3px solid #3a5a6c; padding-left:16px; color:#b9cfda } .callout { background:#10293a; border-radius:10px; padding:13px 17px } .tiptap hr { border:0; border-top:1px solid #274254; margin:20px 0 } .tiptap code { background:#132433; border-radius:5px; padding:1px 5px; font:13.5px ui-monospace,Menlo,monospace } .tiptap pre { background:#0a1620; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto } .tiptap pre code { background:none; padding:0 } .tiptap a { color:var(--arc) } .tiptap mark { background:#5c4a12; color:#ffe9b0; border-radius:3px; padding:0 2px }
+.tiptap img { max-width:100%; border-radius:10px; display:block } .tiptap .ProseMirror-selectednode { outline:2px solid var(--arc); outline-offset:2px; border-radius:6px } .tiptap table { table-layout:fixed; margin:12px 0 } .tiptap th, .tiptap td { border:1px solid #274254; padding:7px 10px; font-size:15px; position:relative } .tiptap th { background:var(--card); color:var(--text); font-weight:600 } .tiptap .selectedCell { background:#10394c }
+.tiptap .is-empty::before { content:attr(data-placeholder); float:left; height:0; pointer-events:none; color:#48626f } .tiptap td .is-empty::before, .tiptap th .is-empty::before { content:none } .tiptap > p.is-empty:not(.is-editor-empty):not(:has(.ProseMirror-trailingBreak)):before { content:none } .tiptap:not(:focus) .is-empty:not(.is-editor-empty):not(h1):not(h2):not(h3)::before { content:none } .tiptap:focus .is-empty:not(.has-focus):not(.is-editor-empty):not(h1):not(h2):not(h3):not(summary)::before { content:none }
+.tiptap .toggle { display:flex; gap:6px } .toggle > button { border:0; padding:2px 6px; width:26px; height:28px } .toggle > button::before { content:"▸"; color:var(--dim) } .toggle.is-open > button::before { content:"▾" } .toggle > div { flex:1; min-width:0 } .toggle summary { list-style:none; font-weight:600 }
+.page-link { display:flex; gap:10px; align-items:center; width:100%; text-align:left; border-color:transparent; padding:5px 8px; margin-left:-8px } .page-link b { font-weight:500; border-bottom:1px solid #3a5a6c } .page-link:hover { background:var(--card) } .ProseMirror-gapcursor { display:none; position:relative } .ProseMirror-focused .ProseMirror-gapcursor { display:block } .ProseMirror-gapcursor::after { content:""; position:absolute; top:-2px; width:20px; border-top:2px solid var(--arc) }
+.grip { position:absolute; z-index:3; width:22px; height:24px; padding:0; border:0; color:#5b7685; cursor:grab; font-size:15px; line-height:1 } .grip:hover { color:var(--text); background:#132433 } .grip.plus { cursor:pointer; font-size:19px } .format-bar { position:fixed; width:max-content; display:flex; gap:1px; background:#101d28; border:1px solid #274254; border-radius:9px; padding:3px; box-shadow:0 8px 30px #000a; z-index:65 } .format-bar button { border:0; padding:4px 9px; font-size:14px; white-space:nowrap } .format-bar button[aria-pressed=true] { color:var(--arc) } .format-bar input { width:230px !important; padding:4px 9px !important } .is-bold { font-weight:800 } .is-italic { font-style:italic } .is-underline { text-decoration:underline } .is-strike { text-decoration:line-through }
+#starters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 18px } #page-space { height:22vh; cursor:text }
+@media (max-width:1340px) { #home .cols { grid-template-columns:1fr 1fr } #center { grid-column:1/-1; order:-1 } }
+@media (max-width:1200px) { #school-cols { grid-template-columns:minmax(0,1fr); gap:28px } }
+@media (max-width:959px) { body, body.closed { --side:0px } #side, body.closed #side { display:flex; width:270px; transform:translateX(-100%); visibility:hidden } body.drawer #side { transform:none; visibility:visible } body.drawer #shade { display:block } #side-open { display:block } main, body.closed main { padding-top:62px !important; padding-left:32px } }
+@media (max-width:680px) { #class-parts { grid-template-columns:minmax(0,1fr) } #page-title { font-size:29px } main, body.closed main { padding-left:26px !important } .item { flex-wrap:wrap } .edit { position:static; opacity:1; flex:0 0 100%; background:none; padding-left:29px } #class-cards { grid-template-columns:1fr 1fr } }
 @media (max-width:760px) { #tiles { grid-template-columns:1fr 1fr } #month button { min-height:58px; padding:4px 2px; flex-flow:row wrap; align-content:flex-start; justify-content:center; gap:3px 0 } #month b { flex:0 0 100%; min-width:0; margin:0 } #month .today b { flex:0 0 24px; margin:0 10px } #month .chip { display:inline-block; width:7px; height:7px; padding:0; margin:0 1px; border:0; border-radius:50%; background:var(--arc); color:transparent } #month .chip.exam { background:var(--hot) } #month .chip.assignment { background:var(--bad) } #month .chip.shift { background:#b79cf5 } #month .chip.workout, #month .chip.did { background:var(--good) } #month .chip.rest, .more { display:none } #cal-names span { padding:0 0 4px; text-align:center; font-size:12px } }
-@media (max-width:1080px) { #training { grid-template-columns:minmax(0,1fr) } #coach-chat { position:static; height:440px } }
+@media (max-width:1300px) { #training { grid-template-columns:minmax(0,1fr) } #coach-chat { position:static; height:440px } }
 @media (max-width:680px) { #week { grid-template-columns:1fr } #week button { min-height:0 } #week-sum { display:none } }
-@media (max-width:1000px) { #cal { grid-template-columns:minmax(0,1fr) } }
-@media (max-width:680px) { #home .cols { grid-template-columns:minmax(0,1fr) } main { padding:14px 16px } header { padding:10px 16px } #dock { padding:22px 12px 12px } .connect summary b { width:112px } }
+@media (max-width:1240px) { #cal { grid-template-columns:minmax(0,1fr) } }
+@media (max-width:680px) { #home .cols { grid-template-columns:minmax(0,1fr) } main { padding:14px 16px } #dock { padding:22px 12px 12px } .connect summary b { width:112px } }
 </style>
 </head>
 <body>
 <div id="offline" hidden>Jarvis isn't running. Open the Jarvis app again.</div>
-<header><h1><b>Jarvis</b><span id="clock"></span></h1>
+<aside id="side"><div class="top"><h1><b>Jarvis</b><span id="clock"></span></h1><button id="side-close" title="Hide the sidebar" aria-label="Hide the sidebar">«</button></div>
+  <button id="find-button" class="side-line">Search<kbd>⌘K</kbd></button><button id="new-page" class="side-line"><span class="icon" style="text-align:center;line-height:17px;font-size:20px">+</span>New page</button>
   <nav aria-label="Sections"><button data-tab="home">Home</button><button data-tab="training">Training</button><button data-tab="school">School</button><button data-tab="calendar">Calendar</button><button data-tab="messages">Messages</button><button data-tab="web">Web</button><button data-tab="setup">Connections</button></nav>
-  <button id="mute" class="small" hidden></button></header>
+  <div id="tree"></div>
+  <button id="trash-button" class="side-line"></button><button id="mute" class="small" hidden></button></aside>
+<button id="side-open" aria-label="Show the sidebar">☰</button><div id="shade"></div>
 <main>
   <div id="home" class="view">
     <div id="tiles"></div>
     <div class="cols">
       <div>
         <section><h2 id="day-title">Today</h2><div id="days"></div><div id="events"></div></section>
+        <section><h2>Notes</h2><form id="jot"><input id="jot-text" placeholder="Jot something down" aria-label="Jot something down" autocomplete="off"><button>Add</button></form><div id="home-pages"></div></section>
         <section><h2>Coach</h2><div id="coach"></div></section>
       </div>
       <div id="center">
@@ -161,10 +202,20 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
    </div>
    <aside id="coach-chat" aria-label="Your coach"><h2>Coach <span id="coach-state" class="small dim"></span></h2><div id="chat" aria-live="polite"></div><div id="coach-slot"></div><div id="coach-quick"></div></aside>
   </div>
-  <div id="school" class="view cols" hidden>
-    <div><section><h2>Exams</h2><div id="all-exams"></div></section></div>
-    <div><section><h2>Assignments</h2><div id="all-due"></div></section></div>
-    <div><section><h2>Syllabi and notes</h2><button id="drop">Drop a syllabus, work schedule or notes here, or click to choose</button><input type="file" id="file" hidden accept=".zip,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics"><div id="files" style="margin-top:10px"></div></section></div>
+  <div id="school" class="view" hidden>
+    <div class="title"><h1>School</h1><button id="add-work" class="main">+ Assignment</button><button id="add-exam">+ Exam</button><button id="add-class">+ Class</button></div>
+    <div id="class-cards"></div>
+    <div id="school-cols">
+      <section><div class="head"><h2>Assignments</h2><div class="seg" role="group" aria-label="Group by"><button data-by="date">By date</button><button data-by="class">By class</button></div></div><div id="all-due"></div></section>
+      <div><section><div class="head"><h2>Exams</h2></div><div id="all-exams"></div></section>
+      <section><div class="head"><h2>Files</h2></div><div id="files"></div><button id="drop">Drop a syllabus, work schedule or notes here, or click to choose</button><input type="file" id="file" hidden accept=".zip,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics"></section></div>
+    </div>
+  </div>
+  <div id="page" class="view" hidden>
+    <div id="page-top"><div id="trail"></div><span id="page-saved" class="small dim" role="status"></span><button id="page-quiz">Quiz me</button><button id="page-star"></button><button id="page-more" aria-label="More">•••</button></div>
+    <div id="page-body" hidden><button id="page-icon" title="Change the icon" aria-label="Change the icon"></button><textarea id="page-title" rows="1" placeholder="Untitled" aria-label="Page name" maxlength="200"></textarea>
+      <div id="class-info" hidden></div><div id="page-files"></div><div id="class-parts" hidden></div><div id="starters" hidden></div><div id="editor"></div><div id="page-kids"></div><div id="page-space"></div></div>
+    <input type="file" id="picture" hidden accept="image/*"><input type="file" id="attach" hidden multiple accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.heic,.webp,.gif,.txt,.md,.csv,.ics">
   </div>
   <div id="calendar" class="view" hidden><div id="cal">
     <div><div id="cal-top"><h2 id="cal-title" aria-live="polite"></h2><button id="cal-today">Today</button><button id="cal-back" aria-label="Previous month">‹</button><button id="cal-next" aria-label="Next month">›</button></div>
@@ -235,14 +286,16 @@ dialog h3 { font-size:15px; margin:18px 0 5px } dialog p, dialog li { margin-bot
 <div id="dropping"></div><div id="toast" role="status" hidden></div>
 <div id="dock"><div id="dock-in">
   <div id="pending" class="card" hidden></div>
-  <div id="said" hidden><p></p><button class="tool"></button></div>
+  <div id="said" hidden><p></p><button class="tool"></button><button class="hide" aria-label="Hide this answer" title="Hide">×</button></div>
   <form id="ask"><button type="button" id="mini" aria-label="Talk to Jarvis"></button><input id="text" placeholder="Ask me anything, or say Hey Jarvis" aria-label="Message to Jarvis" autocomplete="off"><button class="main">Send</button><button type="button" id="stop" hidden>Stop</button></form>
 </div></div>
+<dialog id="sheet"></dialog><dialog id="find" aria-label="Find"><input id="find-words" aria-label="Find" autocomplete="off"><div id="find-list"></div></dialog>
 <dialog id="panel"><h2 id="panel-title"></h2><div id="panel-body"></div><div class="actions"><button id="panel-close">Close</button></div></dialog>
+<script src="/editor.js"></script><script src="/pages.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-let weekAt = 0, picked = '', saidOpen = false, saidText = null, checkinFor = '', B = null, chatShown = '';
+let weekAt = 0, picked = '', saidOpen = false, saidText = null, saidGone = '', checkinFor = '', B = null, chatShown = '';
 let S = null, ws = null, day = 0, tab = 'home', calDay = '', calMonth = 0, page = 'today', shownPending = null, shownLog = '';
 
 // --- dates: "2027-02-03" or "2027-02-03T14:00", already in this Mac's time zone
@@ -259,20 +312,20 @@ const away = n => n < 0 ? 'Late' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `$
 
 function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
-  ws.onopen = () => $('offline').hidden = true;
-  ws.onmessage = e => { S = JSON.parse(e.data); render(); };
+  ws.onopen = () => { $('offline').hidden = true; reconnected(); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.now) return S && heard(m); S = m; render(); };
   ws.onclose = () => { $('offline').hidden = false; setTimeout(connect, 1500); };
 }
-const ask = text => send({type:'ask', text, coach: tab === 'training'});
+const ask = text => { flush(); send({type:'ask', text, coach: tab === 'training', page: tab === 'page' && P ? P.id : ''}); };
 const button = (label, text) => el('button', {className:'tool', textContent:label, disabled: S.mode !== 'idle', onclick: () => ask(text)});
 const none = text => el('p', {className:'dim', textContent:text});
-const go = name => { tab = name; place(); if (name === 'messages') send({type:'look_mail'}); for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
+const go = name => { if (tab === 'page' && name !== 'page') leavePage(); tab = name; document.body.classList.remove('drawer'); place(); if (name === 'messages') send({type:'look_mail'}); for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
   for (const b of document.querySelectorAll('nav button')) b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); scrollTo(0, 0); };
 // In Training the message box and any question sit inside the coach chat. Everywhere else they're at the bottom.
-const place = () => { const inside = tab === 'training' && innerWidth > 1080, home = inside ? $('coach-slot') : $('dock-in');
+const place = () => { const inside = tab === 'training' && innerWidth > 1300, home = inside ? $('coach-slot') : $('dock-in');
   document.body.classList.toggle('coaching', inside);
   if ($('ask').parentElement !== home) { const typing = document.activeElement === $('text'); home.prepend($('pending')); home.append($('ask')); if (typing) $('text').focus(); }
-  $('text').placeholder = tab === 'training' ? 'Message your coach' : 'Ask me anything, or say Hey Jarvis'; };
+  $('text').placeholder = tab === 'training' ? 'Message your coach' : tab === 'page' ? 'Ask about this page, or tell me what to add' : 'Ask me anything, or say Hey Jarvis'; };
 addEventListener('resize', place);
 const hideButton = (label, onclick) => el('button', {className:'hide', textContent:'×', title:'Hide', ariaLabel:label, onclick});
 const showPage = name => { page = name; for (const v of document.querySelectorAll('.page')) v.hidden = v.dataset.page !== name;
@@ -398,7 +451,7 @@ function render() {
     el('div', {className:'grow'}, e.title, el('div', {className:'dim small', textContent: (e.days === 1 ? 'day' : 'days') + ', ' + short(e.start)})));
   const noExams = () => none('Connect Canvas or drop in a syllabus and I\'ll fill this in.');
   $('exams').replaceChildren(...(d.exams.length ? d.exams.slice(0, 3).map(exam) : [noExams()]));
-  $('all-exams').replaceChildren(...(d.exams.length ? d.exams.map(e => { const r = exam(e); r.lastChild.append(el('div', {className:'tools'}, button('Quiz me', `Quiz me for ${e.title}.`), button('Plan studying', `Make me a study plan for ${e.title} that fits my week.`))); return r; }) : [noExams()]));
+  drawSchool(); drawPage(); drawHomePages();
   const due = i => {
     const box = el('input', {type:'checkbox', checked: i.done, onchange: e => send({type:'done', id:i.id, done:e.target.checked})});
     const title = i.url ? el('a', {href:i.url, target:'_blank', rel:'noreferrer', textContent:i.title, style:'color:inherit'}) : document.createTextNode(i.title);
@@ -409,8 +462,6 @@ function render() {
   };
   const open = d.due.filter(i => !i.done), noDue = () => none((S.canvas.connected || S.canvas_site) ? 'Nothing due in the next three weeks.' : 'Connect Canvas to see assignments.');
   $('due').replaceChildren(...(open.length ? open.slice(0, 5).map(due) : [noDue()]));
-  $('all-due').replaceChildren(...(d.due.length ? d.due.map(due) : [noDue()]));
-  $('files').replaceChildren(...S.files.map(f => el('div', {className:'row'}, el('div', {className:'grow'}, f, el('div', {className:'tools'}, button('Quiz me on this', `Open ${f} and quiz me on it.`), button('Find dates', `Open ${f}, find every date in it and propose them.`), el('button', {className:'tool', textContent:'Use as my training plan', onclick: () => usePlan(f)}))))));
 
   const note = (text, id, ...buttons) => el('div', {className:'notice'}, text, el('div', {className:'actions', style:'margin-top:4px'}, ...buttons), hideButton('Hide this card', () => send(id ? {type:'hide', id} : {type:'hide_setup'})));
   // Coach
@@ -500,8 +551,8 @@ function render() {
 const words = S.mode === 'idle' ? reply ? reply.text : '' : (S.activity || $('mode').textContent);
   if (reply && reply.text !== saidText) { saidOpen = saidText !== null; saidText = reply.text; }  // a new message opens in full
   if (saidText === null) saidText = '';
-  $('said').hidden = tab === 'home' || !words || !!S.pending; $('said').className = saidOpen && S.mode === 'idle' ? '' : 'short';
-  $('said').firstChild.textContent = words; $('said').lastChild.textContent = saidOpen ? 'Hide' : 'Read'; $('said').lastChild.hidden = S.mode !== 'idle';
+  $('said').hidden = tab === 'home' || !words || !!S.pending || (S.mode === 'idle' && saidGone === words); $('said').className = saidOpen && S.mode === 'idle' ? '' : 'short';
+  $('said').firstChild.textContent = words; $('said').children[1].textContent = saidOpen ? 'Less' : 'Read'; $('said').children[1].hidden = $('said').lastChild.hidden = S.mode !== 'idle';
   const chatNow = JSON.stringify([S.log, S.mode, S.activity, !!S.pending]);
   if (chatNow !== chatShown) {
     chatShown = chatNow;
@@ -581,7 +632,7 @@ const words = S.mode === 'idle' ? reply ? reply.text : '' : (S.activity || $('mo
   // How much is left to set up
   const names = {canvas:'Canvas', calendar:'Google Calendar', strava:'Strava', garmin:'Garmin', whoop:'WHOOP', sites:'your work schedule', mail:'email', texts:'texts'};
   const todo = Object.keys(names).filter(n => !links[n][0]), broken = Object.entries(links).filter(([, [ok, note]]) => ok && note && !['Working on it', 'Checking'].includes(note));
-  const badge = document.querySelector('nav [data-tab=setup]'); badge.replaceChildren('Connections', ...(broken.length ? [el('i', {textContent:broken.length})] : []));
+  const badge = document.querySelector('nav [data-tab=setup]'); badge.replaceChildren(icon('setup'), el('span', {textContent:'Connections'}), ...(broken.length ? [el('i', {textContent:broken.length})] : []));
   $('strava-off').hidden = !(S.strava && S.strava.live);
 
   // Things worth acting on
@@ -638,7 +689,7 @@ function markdown(text) {
 
 // --- controls
 $('ask').onsubmit = e => { e.preventDefault(); if ($('text').value.trim()) { ask($('text').value); $('text').value = ''; } };
-$('said').lastChild.onclick = () => { saidOpen = !saidOpen; render(); };
+$('said').children[1].onclick = () => { saidOpen = !saidOpen; render(); }; $('said').lastChild.onclick = () => { saidGone = $('said').firstChild.textContent; render(); };
 $('week-back').onclick = () => { weekAt--; week(); }; $('week-next').onclick = () => { weekAt++; week(); }; $('week-now').onclick = () => { weekAt = 0; picked = ''; week(); };
 $('pace').onchange = e => send({type:'pace', minutes:+e.target.value});
 for (const [label, text] of [['How am I doing?', 'How is my training going? Be honest.'], ['What should I do today?', 'What should I do for training today, given my recovery and my plan?'], ["I'm tired", "I'm feeling tired today."], ['Something hurts', 'Something hurts. Ask me about it.']]) $('coach-quick').append(el('button', {className:'tool', textContent:label, onclick: () => ask(text)}));
@@ -674,7 +725,7 @@ function calendar() {
       const key = iso(at), page = pages.get(key) || blank, all = page.events.filter(on);
       const shown = all.length > 4 ? all.slice(0, 3) : all;
       cells.push(el('button', {className:(at.getMonth() === first.getMonth() ? '' : 'out ') + (key === today ? 'today' : ''), ariaPressed:String(key === calDay), ariaLabel:`${D(key).toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'})}: ${all.map(e => e.title).join(', ') || 'nothing'}`,
-        onclick: () => { calDay = key; calendar(); if (innerWidth <= 1000) $('cal-day').scrollIntoView({block:'nearest', behavior:'smooth'}); }},
+        onclick: () => { calDay = key; calendar(); if (innerWidth <= 1240) $('cal-day').scrollIntoView({block:'nearest', behavior:'smooth'}); }},
         el('b', {textContent:at.getDate()}), ...shown.map(chip), ...(all.length > shown.length ? [el('span', {className:'more', textContent:`+${all.length - shown.length} more`})] : [])));
       at.setDate(at.getDate() + 1);
     }
@@ -727,10 +778,11 @@ $('speech-voice').onchange = e => { send({type:'speech_voice', id:e.target.value
 $('speech-off').onclick = () => send({type:'speech_key', key:''});
 
 let toastTimer = 0;
-const toast = text => { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 7000); };
+const toast = (text, undo) => { $('toast').replaceChildren(text, ...(undo ? [el('button', {textContent:'Undo', onclick: () => { undo(); $('toast').hidden = true; }})] : [])); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 7000); };
 const usePlan = name => { B = null; go('training'); showPage('program'); drawBuilder(); send({type:'use_plan', name}); };
 const choosePlan = () => $('file').click();
 async function upload(files) {
+  if (tab === 'page') return attach(files);
   const plan = tab === 'training';
   for (const f of files) {
     const form = new FormData(); form.append('file', f);
@@ -742,10 +794,11 @@ async function upload(files) {
 $('drop').onclick = () => $('file').click();
 $('file').onchange = e => { upload([...e.target.files]); e.target.value = ''; };
 let depth = 0;
-addEventListener('dragenter', () => { depth++; $('dropping').textContent = tab === 'training' ? 'Drop your training plan here' : 'Drop it here and I\'ll read it'; document.body.classList.add('dragging'); });
-addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+const files = e => [...e.dataTransfer.types].includes('Files');
+addEventListener('dragenter', e => { if (!files(e)) return; depth++; $('dropping').textContent = tab === 'page' ? 'Drop it on this page' : tab === 'training' ? 'Drop your training plan here' : 'Drop it here and I\'ll read it'; document.body.classList.add('dragging'); });
+addEventListener('dragleave', e => { if (files(e) && --depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
 addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.classList.remove('dragging'); upload([...e.dataTransfer.files]); });
+addEventListener('drop', e => { e.preventDefault(); depth = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length && !$('editor').contains(e.target)) upload([...e.dataTransfer.files]); });
 
 // --- the orb: rings that breathe when idle, ripple when speaking, spin when thinking
 const c = $('orb').querySelector('canvas').getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -775,8 +828,9 @@ function draw(ms) {
   c.restore(); requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-const tick = () => $('clock').textContent = new Date().toLocaleString([], {weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
-go('home'); tick(); setInterval(tick, 5000); connect();
+const tick = () => $('clock').textContent = new Date().toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+go('home'); tick(); setInterval(tick, 5000); startPages();
+connect();
 </script>
 </body>
 </html>

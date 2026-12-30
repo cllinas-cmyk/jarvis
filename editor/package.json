@@ -1,0 +1,26 @@
+{
+  "name": "jarvis-editor",
+  "private": true,
+  "description": "Builds src/jarvis/web/editor.js. Only needed when changing the note editor itself.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild editor.js --bundle --minify --format=iife --global-name=JarvisEditor --target=safari16 --legal-comments=eof --outfile=../src/jarvis/web/editor.js"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "1.8.1",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-bubble-menu": "3.35.3",
+    "@tiptap/extension-details": "3.35.3",
+    "@tiptap/extension-highlight": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-list": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "@tiptap/extensions": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "@tiptap/suggestion": "3.35.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

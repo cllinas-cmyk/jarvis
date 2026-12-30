@@ -34,6 +34,17 @@ Click the **Connections** tab. Do any of them, in any order. Each one has its st
     automatic reading and it can suspend accounts for it, so this stays off unless you turn it on.
   - *A free copy of your whole history:* ask Strava for it, download it, click **Find it in my Downloads**. This is allowed.
 
+## Your pages
+
+The sidebar holds your pages: notes, lists, anything. Click + to start one and type. It saves by itself.
+
+- Type `/` on an empty line for lists, tables, pictures, toggles and pages inside pages.
+- Drop pictures and files straight onto a page.
+- Each class gets its own page with its assignments, exams, files and notes. Canvas classes show up by themselves.
+- On the School tab you can add, edit and delete. Deleting something from Canvas only hides it in Jarvis.
+- Deleted pages go to the Trash, and ••• then Earlier versions takes a page back in time.
+- Command and K finds anything.
+
 ## Updating
 
 Jarvis checks this page for a new version every hour and tells you when there is one. Click **Update now**. It never updates
@@ -41,6 +52,9 @@ without your click, and it goes back to the old version if an update fails. To u
 
 ## Things to say
 
+- "Add milk to my to-do list."
+- "Quiz me on my chem notes."
+- "Turn this page into a study guide."
 - "Start my day."
 - "I'm running a marathon May 2nd and want to break four thirty. Build my plan."
 - Or open **Training** and click **Build my plan**. Your coach asks a few questions, builds it, then suggests changes as you go.

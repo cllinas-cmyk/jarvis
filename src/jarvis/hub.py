@@ -13,6 +13,7 @@ from .brain import PROBLEMS, Brain, JarvisError, read_calendar, read_gmail
 from .browser import Browser, BrowserError, SignedOut, clean_address, host_of
 from .gate import Gate
 from .speech import SAMPLE, Speech
+from .notebook import TEMPLATES, WELCOME, Notebook, belongs, to_doc
 from .store import Store
 from .surf import Surfer
 
@@ -22,7 +23,8 @@ DOING = {"coach_report": "Going over your training", "past_runs": "Looking back 
          "propose_items": "Laying out your workouts", "adjust_workouts": "Changing your plan", "get_dashboard": "Checking your week",
          "list_events": "Checking your calendar", "create_event": "Updating your calendar", "delete_event": "Updating your calendar",
          "search_threads": "Checking your email", "WebSearch": "Searching the web", "WebFetch": "Reading a page", "web_open": "Opening a website",
-         "read_file": "Reading your file"}
+         "read_file": "Reading your file", "read_page": "Reading your notes", "search_pages": "Looking through your notes",
+         "write_page": "Writing a page", "add_to_page": "Adding to your page", "rewrite_page": "Rewriting your page"}
 COACHING = ("[They're typing to you as their coach in the Training tab. This isn't read aloud, so write like a real coach messaging their "
             "runner: up to about 120 words in short paragraphs, plain text, no markdown. If you need something from them, use ask_athlete "
             "so they can tap an answer. Put changes through adjust_workouts, propose_items or save_program, don't just describe them.]\n")
@@ -32,6 +34,7 @@ class Hub:
     def __init__(self, store: Store | None = None, extra_servers: dict | None = None):
         self.store = store or Store()
         self.gate = Gate(self.store, self.confirm)
+        self.notebook = Notebook()
         self.extra_servers = extra_servers
         self.brain = Brain(self, extra_servers)
         self.speech = Speech(self._speech_changed)
@@ -90,7 +93,44 @@ class Hub:
                 "sites": [{k: s.get(k) for k in ("name", "url", "work", "saved_login")} for s in self.store.data["sites"]],
                 "inbox": self.all_mail(), "version": updates.current(), "update": self.update, "recent_texts": self.texts[:30], "setup_hidden": self.store.data["setup_hidden"],
                 "hidden": self.store.data["hidden"], "notices": (dashboard := self.store.dashboard(days=21)) and self.notices(dashboard), "dashboard": dashboard,
+                "pages": self.notebook.index(), "school": self.school(), "templates": [[n, icon] for n, (icon, _) in TEMPLATES.items()],
                 "month": month.days(self.store, date.today(), dashboard["coach"])}
+
+    def school(self) -> dict:
+        """Everything for the School tab, with each date matched to its class page."""
+        school, classes = self.store.school(date.today()), self.notebook.classes()
+        for item in [*school["todo"], *school["finished"], *school["exams"]]:
+            item["class"] = next((p["id"] for p in classes if belongs(item, p)), "")
+        have = files.names()
+        school["files"] = {p["id"]: [f for f in have if belongs({"title": f, "course": ""}, p)] for p in classes}
+        gone = set(self.store.data["gone"])
+        school["hidden"] = [{"id": i["id"], "title": i["title"], "start": i["start"]} for i in [*self.store.data["canvas"], *self.store.data["calendar"]] if i["id"] in gone][:60]
+        return school
+
+    def sort_classes(self, courses: list[str] = ()) -> None:
+        """Give every class Canvas knows about a page of its own, once."""
+        today = date.today().isoformat()
+        current = [*courses, *(i["course"] for i in self.store.data["canvas"] if i["start"] >= today)]
+        if new := self.notebook.add_courses(current, self.store.data["courses_seen"]):
+            self.store.data["courses_seen"] += new
+            self.store.save()
+
+    def welcome(self) -> None:
+        if not self.store.data["welcomed"]:
+            if not self.notebook.pages:
+                self.notebook.create("Getting started", icon="👋", doc=to_doc(WELCOME))
+            self.store.data["welcomed"] = True
+            self.store.save()
+
+    def tell(self, message: dict, but=None) -> None:
+        """Send something small to every open window, other than the one it came from."""
+        for socket in list(self.sockets):
+            if socket is not but:
+                self.start(socket.send_str(json.dumps(message)))
+
+    def page_changed(self, page_id: str, added: list | None = None, but=None) -> None:
+        self.tell({"now": "changed", "id": page_id, "version": self.notebook.get(page_id)["version"]} | ({"added": added} if added else {}), but)
+        self.push()
 
     def notices(self, dashboard: dict) -> list[dict]:
         """Things worth acting on, each with a button that asks Jarvis to do it."""
@@ -260,12 +300,14 @@ class Hub:
         self.queued.append(name)
 
     async def ask(self, text: str, spoken: bool = False, file: str = "", shown: str = "", coaching: bool = False,
-                  doing: str = "") -> str:
+                  doing: str = "", page: str = "") -> str:
         if self.pending and self.pending.get("open") and not spoken and not file:
             self.answer(self.pending["id"], shown or text)  # typing answers the question that's up
             return ""
         if not spoken and self.voice and self.mode == "speaking":
             self.voice.cancel.set()  # typing something new cuts off the last answer
+        looking_at = self.notebook.pages.get(page)
+        where = f"[They have their page \"{looking_at['title'] or 'Untitled'}\" open, id {page}. \"This page\" or \"my notes\" means that one. Read it with read_page.]\n" if looking_at else ""
         async with self.lock:
             self.spoken, self.stopping, self.activity = spoken, False, doing
             self.gate.saw(text)
@@ -276,7 +318,7 @@ class Hub:
             self.say_on_screen("you", shown or text)
             self.set_mode("thinking")
             try:
-                reply = await self.brain.ask((COACHING if coaching else "") + text, files.blocks(file) if file else [])
+                reply = await self.brain.ask((COACHING if coaching else "") + where + text, files.blocks(file) if file else [])
                 while self.queued and not self.stopping:
                     name = self.queued.pop(0)
                     reply = await self.brain.ask(f"Here is {name}. Carry on with what I asked.", files.blocks(name))
@@ -419,6 +461,7 @@ class Hub:
             self.store.data["canvas"] = await canvas.fetch(self.store.data["canvas_url"])
             self.canvas_error = ""
             self.store.save()
+            self.sort_classes()
         except ValueError as e:
             self.canvas_error = str(e)
         except Exception as e:
@@ -446,6 +489,7 @@ class Hub:
             data["canvas"], self.canvas_error = found, ""
             self.updated["canvas"] = time.time()
             self.store.save()
+            self.sort_classes([c["code"] for c in courses])
             self.push()
             for course in courses:
                 if not data["syllabi"].get(str(course["id"])):
@@ -777,6 +821,8 @@ class Hub:
 
     async def begin(self, voice: bool = True) -> None:
         self.loop = asyncio.get_running_loop()
+        self.welcome()
+        self.sort_classes()
         self.start(asyncio.to_thread(self.speech.load_voices))
         if voice:
             self.start(asyncio.to_thread(self.speech.prepare))

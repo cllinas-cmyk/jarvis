@@ -3,6 +3,7 @@ import base64
 import io
 import re
 import subprocess
+import uuid
 
 from . import config
 
@@ -16,7 +17,7 @@ def names() -> list[str]:
     return sorted(p.name for p in config.folder("files").iterdir() if not p.name.startswith("."))
 
 
-def save(name: str, data: bytes) -> str:
+def save(name: str, data: bytes, fresh: bool = False) -> str:
     name = re.sub(r"[^\w. ()-]", "_", name.replace("\\", "/").rsplit("/", 1)[-1]).lstrip(". ")[-120:] or "file"
     path = config.folder("files") / name
     suffix = path.suffix.lower()
@@ -24,6 +25,9 @@ def save(name: str, data: bytes) -> str:
         raise ValueError(f"I can't open {suffix} files. Export it as a PDF and drop that in, or drop in a screenshot of it.")
     if suffix not in IMAGES.keys() | TEXT | SHEETS | {".pdf", ".docx", ".heic"}:
         raise ValueError("I can read PDFs, Word (.docx), Excel (.xlsx), pictures and text files.")
+    n = 2
+    while fresh and path.exists() and path.read_bytes() != data:  # another class may have a "syllabus.pdf" too
+        path, n = path.with_name(f"{re.sub(r' [(][0-9]+[)]$', '', path.stem)} ({n}){path.suffix}"), n + 1
     path.write_bytes(data)
     if suffix == ".heic":  # iPhone photos
         jpg = path.with_suffix(".jpg")
@@ -31,6 +35,37 @@ def save(name: str, data: bytes) -> str:
         path.unlink()
         path = jpg
     return path.name
+
+
+def put_away(name: str) -> None:
+    """Delete a file, in a way that can be undone."""
+    if name in names():
+        (config.folder("files") / name).replace(config.folder("deleted files") / name)
+
+
+def bring_back(name: str) -> None:
+    path = config.folder("deleted files") / name
+    if path.parent == config.folder("deleted files") and path.is_file() and name not in names():
+        path.replace(config.folder("files") / name)
+
+
+PICTURE = re.compile(r"[a-f0-9]{32}\.(png|jpg|jpeg|gif|webp)")
+
+
+def save_picture(name: str, data: bytes) -> str:
+    """Keep a picture for a page. Returns the name it's served under."""
+    suffix = "." + name.rsplit(".", 1)[-1].lower()
+    folder, base = config.folder("pictures"), uuid.uuid4().hex
+    if suffix == ".heic":
+        raw = folder / f"{base}.heic"
+        raw.write_bytes(data)
+        subprocess.run(["sips", "-s", "format", "jpeg", str(raw), "--out", str(folder / f"{base}.jpg")], check=True, capture_output=True)
+        raw.unlink()
+        return f"{base}.jpg"
+    if suffix not in IMAGES:
+        raise ValueError("That kind of picture won't open. Try a PNG or JPG.")
+    (folder / (base + suffix)).write_bytes(data)
+    return base + suffix
 
 
 def _sheets(path) -> str:

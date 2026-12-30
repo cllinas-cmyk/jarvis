@@ -2,3 +2,6 @@
 __pycache__/
 .pytest_cache/
 *.json
+!editor/package.json
+!editor/package-lock.json
+node_modules/
